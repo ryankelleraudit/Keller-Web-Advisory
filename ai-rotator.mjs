@@ -116,16 +116,16 @@ export async function callWithAIKeyRotation(request, { providers = PROVIDER_ORDE
 }
 
 const PROVIDER_MODELS = {
-  gemini: 'gemini-2.5-flash',
-  groq: 'llama-3.3-70b-versatile',
+  gemini: 'gemini-3.5-flash-lite',
+  groq: 'openai/gpt-oss-120b',
   mistral: 'mistral-small-latest',
-  cohere: 'command-r-08-2024',
+  cohere: 'command-a-03-2025',
   cloudflare: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
 };
 
 const MODEL_FALLBACKS = {
-  gemini: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'],
-  groq: ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'],
+  gemini: ['gemini-3.5-flash-lite', 'gemini-2.0-flash', 'gemini-flash-latest'],
+  groq: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
 };
 const MODEL_CACHE_TTL_MS = 5 * 60 * 1000;
 const modelCache = new Map();
