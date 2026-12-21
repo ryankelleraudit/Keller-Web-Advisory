@@ -60,7 +60,8 @@ jobs:
           TURBO_SMTP_USER: ${{ secrets.TURBO_SMTP_USER }}
           TURBO_SMTP_PASS: ${{ secrets.TURBO_SMTP_PASS }}
           TURBO_SMTP_FROM: ${{ vars.TURBO_SMTP_FROM }}
-          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          sGROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
           MISTRAL_API_KEYS: ${{ secrets.MISTRAL_API_KEYS }}
           COHERE_API_KEYS: ${{ secrets.COHERE_API_KEYS }}
         run: npm run batch
