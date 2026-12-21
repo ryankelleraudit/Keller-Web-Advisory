@@ -20,7 +20,7 @@ const ALLOWED_CONSENT_SOURCES = new Set([
   'explicit_opt_in',
   'incoming_request',
   'opt_in_form',
-  'website_form',n  'osm',
+  'website_form', 'osm',
 ]);
 
 function parseLeadsCsv(contents) {
@@ -363,4 +363,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   console.log(`Daily opt-in audit run: ${JSON.stringify(summary)}`);
   if (summary.failed > 0) process.exitCode = 1;
 }
+
 
