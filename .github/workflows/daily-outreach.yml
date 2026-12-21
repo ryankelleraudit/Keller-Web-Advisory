@@ -1,0 +1,79 @@
+name: Daily opt-in website audits
+
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-opt-in-audits
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out private workflow state
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare private opt-in CSV and pseudonymous state
+        env:
+          OPT_IN_LEADS_CSV_B64: ${{ secrets.OPT_IN_LEADS_CSV_B64 }}
+        run: |
+          if [ -n "$OPT_IN_LEADS_CSV_B64" ]; then
+            printf '%s' "$OPT_IN_LEADS_CSV_B64" | base64 --decode > "$RUNNER_TEMP/opt-in-leads.csv"
+          else
+            printf 'company_name,website,email,competitors,email_consent,consent_source,consent_at,consent_evidence\n' > "$RUNNER_TEMP/opt-in-leads.csv"
+          fi
+          if [ ! -f sent-leads.json ]; then printf '{\n  "sent": []\n}\n' > sent-leads.json; fi
+          if [ ! -f suppression-list.json ]; then printf '[]\n' > suppression-list.json; fi
+
+      - name: Run consent-gated daily batch
+        id: outreach
+        env:
+          LEADS_CSV_PATH: ${{ runner.temp }}/opt-in-leads.csv
+          DAILY_LIMIT: ${{ vars.DAILY_LIMIT }}
+          SENT_LEADS_HASH_SECRET: ${{ secrets.SENT_LEADS_HASH_SECRET }}
+          UNSUBSCRIBE_SECRET: ${{ secrets.UNSUBSCRIBE_SECRET }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+          STATE_SYNC_TOKEN: ${{ secrets.STATE_SYNC_TOKEN }}
+          SUPPRESSION_SYNC_URL: ${{ vars.SUPPRESSION_SYNC_URL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ vars.SMTP_FROM }}
+        run: npm run batch
+
+      - name: Send Telegram run summary
+        if: always()
+        env:
+          RUN_SUMMARY: ${{ steps.outreach.outputs.summary || 'The batch exited before creating a summary.' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          node --input-type=module -e "import { sendTelegramSummary } from './agents/6-closer.mjs'; await sendTelegramSummary(process.env.RUN_SUMMARY)"
+
+      - name: Commit pseudonymous delivery state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sent-leads.json suppression-list.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update opt-in audit delivery state"
+            git push
+          fi
+          # leads.csv contains contact data and remains private/ignored; never commit it.

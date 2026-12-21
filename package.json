@@ -1,0 +1,18 @@
+{
+  "name": "keller-web-advisory",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "batch": "node run-batch.mjs",
+    "test": "node --test tests/compliance.test.mjs",
+    "webhook": "node webhook-delivery.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "nodemailer": "^10.6.8"
+  }
+}
