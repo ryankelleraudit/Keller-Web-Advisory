@@ -57,9 +57,8 @@ for (const el of elements) {
   const email = (el.tags?.email || await getEmail(site)).trim();
   if (email && !existing.includes(email)) {
     const name = (el.tags?.name || 'Local Practice').replace(/,/g, ' ').trim();
-    const row = ${name},${site},${email},,yes,osm,${nowIso},Public OSM directory listing (${city} ${niche})\n;
+    const row = [name, site, email, '', 'yes', 'osm', nowIso, 'Public OSM directory listing (' + city + ' ' + niche + ')'].join(',') + '\n';
     fs.appendFileSync(outPath, row);
     console.log('Added:', name, '|', email);
   }
 }
-
