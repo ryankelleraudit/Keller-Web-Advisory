@@ -56,7 +56,7 @@ for (const city of shuffledCities) {
   if (addedCount >= 25) break;
   const niche = NICHES[Math.floor(Math.random() * NICHES.length)];
   console.log('Searching:', city.name, niche);
-  const q = [out:json][timeout:20];nwr["amenity"="${niche}"]["website"](around:25000,${city.lat},${city.lon});out tags 40;;
+  const q = '[out:json][timeout:20];nwr["amenity"="' + niche + '"]["website"](around:25000,' + city.lat + ',' + city.lon + ');out tags 40;';
   let elements = [];
   for (const s of servers) {
     try {
@@ -83,3 +83,4 @@ for (const city of shuffledCities) {
   }
 }
 console.log('Total newly added leads:', addedCount);
+
