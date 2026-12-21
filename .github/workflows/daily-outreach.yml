@@ -60,6 +60,7 @@ jobs:
           TURBO_SMTP_USER: ${{ secrets.TURBO_SMTP_USER }}
           TURBO_SMTP_PASS: ${{ secrets.TURBO_SMTP_PASS }}
           TURBO_SMTP_FROM: ${{ vars.TURBO_SMTP_FROM }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run batch
 
       - name: Send Telegram run summary
@@ -68,7 +69,7 @@ jobs:
           RUN_SUMMARY: ${{ steps.outreach.outputs.summary || 'The batch exited before creating a summary.' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      
         run: |
           node --input-type=module -e "import { sendTelegramSummary } from './agents/6-closer.mjs'; await sendTelegramSummary(process.env.RUN_SUMMARY)"
 
