@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,7 +20,7 @@ const ALLOWED_CONSENT_SOURCES = new Set([
   'explicit_opt_in',
   'incoming_request',
   'opt_in_form',
-  'website_form',
+  'website_form',n  'osm',
 ]);
 
 function parseLeadsCsv(contents) {
@@ -178,7 +178,7 @@ async function saveAuditReports(reports, domain, reportsDirectory) {
   const reportEntries = [
     [
       `${slug}-free-diagnostic-summary.html`,
-      markdownReportHtml(`Free Diagnostic Summary — ${domain}`, reports.freeTeaser.markdown),
+      markdownReportHtml(`Free Diagnostic Summary â€” ${domain}`, reports.freeTeaser.markdown),
     ],
     [`${slug}-standard-diagnostic-69.html`, reports.standardDiagnostic.html],
   ];
@@ -363,3 +363,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   console.log(`Daily opt-in audit run: ${JSON.stringify(summary)}`);
   if (summary.failed > 0) process.exitCode = 1;
 }
+

@@ -1,4 +1,4 @@
-name: Daily opt-in website audits
+﻿name: Daily opt-in website audits
 
 on:
   schedule:
@@ -40,7 +40,7 @@ jobs:
           if [ ! -f sent-leads.json ]; then printf '{\n  "sent": []\n}\n' > sent-leads.json; fi
           if [ ! -f suppression-list.json ]; then printf '[]\n' > suppression-list.json; fi
 
-      - name: Run consent-gated daily batch
+
         id: outreach
         env:
           LEADS_CSV_PATH: ${{ runner.temp }}/opt-in-leads.csv
@@ -87,3 +87,4 @@ jobs:
             git push
           fi
           # leads.csv contains contact data and remains private/ignored; never commit it.
+
