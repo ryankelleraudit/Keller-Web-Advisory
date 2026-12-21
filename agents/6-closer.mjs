@@ -90,6 +90,54 @@ export function createReportOfferEmail({ businessName, teaser, unsubscribeUrl })
   ].join('\n');
 }
 
+function getSmtpProviders() {
+  const definitions = [
+    { name: 'Brevo', prefix: 'SMTP' },
+    { name: 'turboSMTP', prefix: 'TURBO_SMTP' },
+  ];
+  const providers = [];
+  const configurationErrors = [];
+
+  for (const { name, prefix } of definitions) {
+    const rawHost = process.env[`${prefix}_HOST`]?.trim() ?? '';
+    const portValue = process.env[`${prefix}_PORT`]?.trim() ?? '';
+    const user = process.env[`${prefix}_USER`]?.trim() ?? '';
+    const pass = process.env[`${prefix}_PASS`] ?? '';
+    if (![rawHost, portValue, user, pass].some(Boolean)) continue;
+
+    if (!rawHost || !portValue || !user || !pass) {
+      configurationErrors.push(`${name} requires ${prefix}_HOST, ${prefix}_PORT, ${prefix}_USER, and ${prefix}_PASS.`);
+      continue;
+    }
+
+    const host = rawHost.replace(/^https:\/\//i, '').replace(/\/+$/, '');
+    const port = Number(portValue);
+    if (!host || /[/?#]/.test(host) || !Number.isInteger(port) || port < 1 || port > 65_535) {
+      configurationErrors.push(`${name} has an invalid SMTP host or port.`);
+      continue;
+    }
+
+    providers.push({
+      name,
+      host,
+      port,
+      user,
+      pass,
+      from: process.env[`${prefix}_FROM`]?.trim() || process.env.SMTP_FROM?.trim() || user,
+    });
+  }
+
+  for (const error of configurationErrors) {
+    console.error(`SMTP provider configuration skipped: ${error}`);
+  }
+  if (providers.length === 0) {
+    throw new Error(
+      'Configure Brevo SMTP_* or turboSMTP TURBO_SMTP_* host, port, user, and password settings.',
+    );
+  }
+  return providers;
+}
+
 export async function sendAuditEmail({
   to,
   draft,
@@ -98,6 +146,7 @@ export async function sendAuditEmail({
   qaApproval,
   unsubscribeUrl,
   attachments = [],
+  createTransport = nodemailer.createTransport,
 }) {
   if (consentGiven !== true || typeof consentSource !== 'string' || consentSource.trim() === '') {
     throw new Error('Email delivery requires documented opt-in or a paid customer request.');
@@ -121,36 +170,55 @@ export async function sendAuditEmail({
     throw new Error('Email delivery requires matching, verified one-click unsubscribe details.');
   }
 
-  const host = process.env.SMTP_HOST?.trim();
-  const port = Number(process.env.SMTP_PORT);
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS;
-  if (!host || !Number.isInteger(port) || port < 1 || port > 65_535 || !user || !pass) {
-    throw new Error('Configure SMTP_HOST, SMTP_PORT, SMTP_USER, and SMTP_PASS to send email.');
-  }
-
   const [subjectLine, ...bodyLines] = draft.split(/\r?\n/);
-  const transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    requireTLS: port !== 465,
-    auth: { user, pass },
-  });
+  const failures = [];
+  for (const provider of getSmtpProviders()) {
+    let transporter;
+    let result;
+    let deliveryError;
+    let delivered = false;
+    try {
+      transporter = createTransport({
+        host: provider.host,
+        port: provider.port,
+        secure: provider.port === 465,
+        requireTLS: provider.port !== 465,
+        auth: { user: provider.user, pass: provider.pass },
+      });
+      result = await transporter.sendMail({
+        from: provider.from,
+        to,
+        replyTo: provider.user,
+        subject: subjectLine.slice('Subject: '.length),
+        text: bodyLines.join('\n'),
+        attachments,
+        headers: { ...requiredHeaders },
+      });
+      delivered = true;
+    } catch (error) {
+      deliveryError = error;
+    } finally {
+      try {
+        transporter?.close();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`${provider.name} SMTP connection cleanup failed: ${message}`);
+      }
+    }
 
-  try {
-    return await transporter.sendMail({
-      from: process.env.SMTP_FROM?.trim() || user,
-      to,
-      replyTo: user,
-      subject: subjectLine.slice('Subject: '.length),
-      text: bodyLines.join('\n'),
-      attachments,
-      headers: { ...requiredHeaders },
-    });
-  } finally {
-    transporter.close();
+    if (delivered) {
+      return result;
+    }
+    failures.push({ name: provider.name, error: deliveryError });
+    const message = deliveryError instanceof Error ? deliveryError.message : String(deliveryError);
+    console.error(`${provider.name} SMTP delivery failed: ${message}`);
   }
+
+  const providers = failures.map(({ name }) => name).join(', ');
+  throw new AggregateError(
+    failures.map(({ error }) => error),
+    `Email delivery failed through all configured SMTP providers: ${providers}.`,
+  );
 }
 
 async function postTelegramMessage(text) {

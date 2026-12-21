@@ -55,6 +55,11 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           SMTP_FROM: ${{ vars.SMTP_FROM }}
+          TURBO_SMTP_HOST: ${{ secrets.TURBO_SMTP_HOST }}
+          TURBO_SMTP_PORT: ${{ secrets.TURBO_SMTP_PORT }}
+          TURBO_SMTP_USER: ${{ secrets.TURBO_SMTP_USER }}
+          TURBO_SMTP_PASS: ${{ secrets.TURBO_SMTP_PASS }}
+          TURBO_SMTP_FROM: ${{ vars.TURBO_SMTP_FROM }}
         run: npm run batch
 
       - name: Send Telegram run summary

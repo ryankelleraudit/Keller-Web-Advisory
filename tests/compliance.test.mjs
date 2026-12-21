@@ -8,10 +8,91 @@ import {
   createEmailStateHash,
   createUnsubscribeHeaders,
   createUnsubscribeUrl,
+  sendAuditEmail,
 } from '../agents/6-closer.mjs';
 import { reviewOutboundEmail } from '../agents/7-qa-director.mjs';
 import { createWebhookServer, verifyLemonSignature } from '../webhook-delivery.mjs';
 import { runBatch } from '../run-batch.mjs';
+
+test('email delivery falls back from Brevo to turboSMTP and normalizes its host', async () => {
+  const envNames = [
+    'SMTP_HOST',
+    'SMTP_PORT',
+    'SMTP_USER',
+    'SMTP_PASS',
+    'SMTP_FROM',
+    'TURBO_SMTP_HOST',
+    'TURBO_SMTP_PORT',
+    'TURBO_SMTP_USER',
+    'TURBO_SMTP_PASS',
+    'TURBO_SMTP_FROM',
+  ];
+  const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
+  Object.assign(process.env, {
+    SMTP_HOST: 'smtp.brevo.example',
+    SMTP_PORT: '587',
+    SMTP_USER: 'brevo-user',
+    SMTP_PASS: 'brevo-pass',
+    SMTP_FROM: 'Brevo <sender@example.com>',
+    TURBO_SMTP_HOST: 'https://smtp.turbo.example/',
+    TURBO_SMTP_PORT: '465',
+    TURBO_SMTP_USER: 'turbo-user',
+    TURBO_SMTP_PASS: 'turbo-pass',
+    TURBO_SMTP_FROM: 'Turbo <sender@example.com>',
+  });
+
+  const unsubscribeUrl = 'https://audit.example/unsubscribe?token=test';
+  const headers = createUnsubscribeHeaders(unsubscribeUrl);
+  const attemptedHosts = [];
+  let closedTransports = 0;
+  try {
+    const result = await sendAuditEmail({
+      to: 'client@example.com',
+      draft: `Subject: Requested website diagnostic\nUnsubscribe: ${unsubscribeUrl}`,
+      consentGiven: true,
+      consentSource: 'incoming_request',
+      qaApproval: { approved: true, score: 100, headers },
+      unsubscribeUrl,
+      createTransport: ({ host }) => {
+        attemptedHosts.push(host);
+        return {
+          sendMail: async () => {
+            if (host === 'smtp.brevo.example') throw new Error('Brevo unavailable');
+            return { accepted: ['client@example.com'] };
+          },
+          close: () => { closedTransports += 1; },
+        };
+      },
+    });
+
+    assert.deepEqual(attemptedHosts, ['smtp.brevo.example', 'smtp.turbo.example']);
+    assert.equal(closedTransports, 2);
+    assert.deepEqual(result.accepted, ['client@example.com']);
+  } finally {
+    for (const name of envNames) {
+      if (previousEnv[name] === undefined) delete process.env[name];
+      else process.env[name] = previousEnv[name];
+    }
+  }
+});
+
+test('email delivery does not attempt SMTP when consent is missing', async () => {
+  let transportAttempts = 0;
+  await assert.rejects(
+    sendAuditEmail({
+      to: 'client@example.com',
+      draft: 'Subject: Requested website diagnostic',
+      consentGiven: false,
+      consentSource: '',
+      createTransport: () => {
+        transportAttempts += 1;
+        throw new Error('SMTP must not be reached.');
+      },
+    }),
+    /requires documented opt-in/,
+  );
+  assert.equal(transportAttempts, 0);
+});
 
 test('QA approves a concise email with cited findings, address, and one-click unsubscribe', async () => {
   const unsubscribeUrl = 'https://audit.example/unsubscribe?email=client%40example.com&token=abc';

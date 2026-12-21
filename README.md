@@ -5,7 +5,7 @@ Website audit reports and customer-requested implementation kits for opted-in bu
 ## Local setup
 
 1. Use Node.js 20 or newer and run `npm ci`.
-2. Copy `.env.example` to `.env` and configure at least one AI provider, SMTP, `PUBLIC_BASE_URL`, `UNSUBSCRIBE_SECRET`, and `SENT_LEADS_HASH_SECRET`.
+2. Copy `.env.example` to `.env` and configure at least one AI provider, Brevo SMTP credentials and optional turboSMTP fallback credentials, `PUBLIC_BASE_URL`, `UNSUBSCRIBE_SECRET`, and `SENT_LEADS_HASH_SECRET`.
 3. Keep `.env`, contact data, order state, and credentials private. Set `STATE_DIRECTORY` to persistent storage if the webhook host does not preserve its application directory across restarts.
 4. Run `npm test` and `node --check` on the `.mjs` files before deployment.
 5. Run the order server with `npm run webhook`. Expose it through HTTPS and configure the Lemon Squeezy webhook URL as `https://your-domain.example/webhook-delivery`, subscribed to `order_created`.
@@ -31,8 +31,9 @@ company_name,website,email,competitors,email_consent,consent_source,consent_at,c
 `.github/workflows/daily-outreach.yml` runs daily at 15:00 UTC. Configure these GitHub Actions secrets/variables:
 
 - Secret `OPT_IN_LEADS_CSV_B64`: base64-encoded CSV with the header above; the CSV is written to the ephemeral runner and is never committed.
-- Secrets `SENT_LEADS_HASH_SECRET`, `UNSUBSCRIBE_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_CHAT_ID`.
-- Variables `PUBLIC_BASE_URL`, optional `DAILY_LIMIT`, and optional `SMTP_FROM`.
+- Secrets `SENT_LEADS_HASH_SECRET`, `UNSUBSCRIBE_SECRET`, Brevo `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`, and optionally turboSMTP `TURBO_SMTP_HOST`, `TURBO_SMTP_PORT`, `TURBO_SMTP_USER`, and `TURBO_SMTP_PASS`, plus `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+- Variables `PUBLIC_BASE_URL`, optional `DAILY_LIMIT`, `SMTP_FROM`, and `TURBO_SMTP_FROM`.
+- Brevo is attempted first; turboSMTP is used if Brevo delivery fails. SMTP host values may include a leading `https://`, which is removed before connecting.
 - If the webhook server is hosted separately, also configure secret `STATE_SYNC_TOKEN` and variable `SUPPRESSION_SYNC_URL` with the server's HTTPS `/suppression-list` endpoint. The workflow fetches this authenticated, hashed list before sending.
 
 The workflow commits only `sent-leads.json` and `suppression-list.json`, which contain HMAC hashes rather than customer email addresses. It intentionally does not commit `leads.csv` or any raw contact data. Keep the webhook host's order and suppression state on persistent storage; configure suppression sync when the scheduled runner is on a separate host.
