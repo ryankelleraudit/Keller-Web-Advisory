@@ -40,7 +40,8 @@ jobs:
           if [ ! -f sent-leads.json ]; then printf '{\n  "sent": []\n}\n' > sent-leads.json; fi
           if [ ! -f suppression-list.json ]; then printf '[]\n' > suppression-list.json; fi
 
-
+      - name: Discover fresh directory leadsn        run: LEADS_CSV_PATH="$RUNNER_TEMP/opt-in-leads.csv" node agents/directory-lookup.mjsn
+      - name: Run consent-gated daily batch
         id: outreach
         env:
           LEADS_CSV_PATH: ${{ runner.temp }}/opt-in-leads.csv
