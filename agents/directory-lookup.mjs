@@ -62,3 +62,4 @@ for (const el of elements) {
     console.log('Added:', name, '|', email);
   }
 }
+
