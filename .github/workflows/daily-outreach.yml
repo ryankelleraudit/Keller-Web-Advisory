@@ -60,7 +60,7 @@ jobs:
           TURBO_SMTP_USER: ${{ secrets.TURBO_SMTP_USER }}
           TURBO_SMTP_PASS: ${{ secrets.TURBO_SMTP_PASS }}
           TURBO_SMTP_FROM: ${{ vars.TURBO_SMTP_FROM }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
         run: npm run batch
 
       - name: Send Telegram run summary
