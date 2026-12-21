@@ -1,4 +1,4 @@
-company_name,website,email,competitors,email_consent,consent_source
+company_name,website,email,competitors,email_consent,consent_source,consent_at,consent_evidence
 Central Texas Pediatric Dentistry,https://www.ctpdkid.com/,ctpd@ctpdkid.com,,yes,osm
 Dental Smiles Family and Cosmetic,https://mydentalsmiles.com/,info@mydentalsmiles.com,,yes,osm
 Aloha Dental,https://www.aloha-dental.com/,riverside@aloha-dental.com,,yes,osm
