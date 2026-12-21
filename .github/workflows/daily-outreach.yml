@@ -40,7 +40,11 @@ jobs:
           if [ ! -f sent-leads.json ]; then printf '{\n  "sent": []\n}\n' > sent-leads.json; fi
           if [ ! -f suppression-list.json ]; then printf '[]\n' > suppression-list.json; fi
 
-      - name: Discover fresh directory leadsn        run: LEADS_CSV_PATH="$RUNNER_TEMP/opt-in-leads.csv" node agents/directory-lookup.mjsn
+      - name: Discover fresh directory leads
+        env:
+          LEADS_CSV_PATH: ${{ runner.temp }}/opt-in-leads.csv
+        run: node agents/directory-lookup.mjs
+
       - name: Run consent-gated daily batch
         id: outreach
         env:
@@ -73,7 +77,6 @@ jobs:
           RUN_SUMMARY: ${{ steps.outreach.outputs.summary || 'The batch exited before creating a summary.' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      
         run: |
           node --input-type=module -e "import { sendTelegramSummary } from './agents/6-closer.mjs'; await sendTelegramSummary(process.env.RUN_SUMMARY)"
 
@@ -81,11 +84,9 @@ jobs:
         if: always()
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add sent-leads.json suppression-list.json
           if ! git diff --cached --quiet; then
             git commit -m "Update opt-in audit delivery state"
             git push
           fi
-          # leads.csv contains contact data and remains private/ignored; never commit it.
-
