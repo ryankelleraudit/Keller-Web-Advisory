@@ -1,3 +1,14 @@
 {
-  "sent": []
+  "sent": [
+    {
+      "emailHash": "79bd1ecdb148db10502a6871c6598a6a066335c271e7a5420ec458674003013f",
+      "sentAt": "2026-12-21T18:17:53.485Z",
+      "domain": "ctpdkid.com"
+    },
+    {
+      "emailHash": "4058dc1f9128606c0c2c0475fe680085574832ccfa5ed40235951fc039ba02c8",
+      "sentAt": "2026-12-21T18:19:08.789Z",
+      "domain": "canvasdental.com"
+    }
+  ]
 }
