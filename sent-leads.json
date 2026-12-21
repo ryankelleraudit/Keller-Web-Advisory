@@ -9,6 +9,46 @@
       "emailHash": "4058dc1f9128606c0c2c0475fe680085574832ccfa5ed40235951fc039ba02c8",
       "sentAt": "2026-12-21T18:19:08.789Z",
       "domain": "canvasdental.com"
+    },
+    {
+      "emailHash": "82c2e94e8800b2654202d18be43226ddd5774fc7b34b14776c6f9ab07689e2f3",
+      "sentAt": "2026-12-21T18:34:26.133Z",
+      "domain": "mydentalsmiles.com"
+    },
+    {
+      "emailHash": "08c1103bc02eaee41a864df4994c27b4255f0c3c8c6cca159160de993b42ae94",
+      "sentAt": "2026-12-21T18:35:34.263Z",
+      "domain": "aloha-dental.com"
+    },
+    {
+      "emailHash": "71c5fdb67bb7ee967b98966ebc4ce7b5885db8ccc1fc47b5fa593c60a85ca198",
+      "sentAt": "2026-12-21T18:37:07.971Z",
+      "domain": "kunikorthodontics.com"
+    },
+    {
+      "emailHash": "d8c93533cbd329616e2349799860b4840637d5b85e3ffec18a159483be3e5565",
+      "sentAt": "2026-12-21T18:38:56.125Z",
+      "domain": "valenciasmilesdentalcare.com"
+    },
+    {
+      "emailHash": "dddd410c73044a13bbc65031c5d652b003ac8afbc84722817789e99205542b73",
+      "sentAt": "2026-12-21T18:40:22.761Z",
+      "domain": "blvddentistry.com"
+    },
+    {
+      "emailHash": "18b7c04972024f6d452568e41e6b99a70b906f1dcacd83f659d291a9327c3abc",
+      "sentAt": "2026-12-21T18:41:28.168Z",
+      "domain": "averyranchdental.com"
+    },
+    {
+      "emailHash": "28da8edb015e2185852feb2cd99a410ece667730893fa3f617ff7d6653599bd4",
+      "sentAt": "2026-12-21T18:42:37.003Z",
+      "domain": "austindentist.net"
+    },
+    {
+      "emailHash": "629494af208251d8fd9c137f481681bfcef027978f21c11f0997d38006e0552c",
+      "sentAt": "2026-12-21T18:44:13.065Z",
+      "domain": "northwestdentalteam.com"
     }
   ]
 }
