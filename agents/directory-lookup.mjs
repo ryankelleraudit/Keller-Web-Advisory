@@ -1,8 +1,21 @@
 ﻿import fs from 'node:fs';
 import dns from 'node:dns/promises';
 
-const CITIES = ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Miami', 'Dallas', 'Austin', 'San Diego', 'Atlanta', 'Denver', 'Seattle'];
-const NICHES = ['dentist', 'clinic', 'doctors', 'veterinary', 'pharmacy', 'optician'];
+const CITIES = [
+  { name: 'New York', lat: 40.7128, lon: -74.0060 },
+  { name: 'Los Angeles', lat: 34.0522, lon: -118.2437 },
+  { name: 'Chicago', lat: 41.8781, lon: -87.6298 },
+  { name: 'Houston', lat: 29.7604, lon: -95.3698 },
+  { name: 'Phoenix', lat: 33.4484, lon: -112.0740 },
+  { name: 'Miami', lat: 25.7617, lon: -80.1918 },
+  { name: 'Dallas', lat: 32.7767, lon: -96.7970 },
+  { name: 'Austin', lat: 30.2672, lon: -97.7431 },
+  { name: 'San Diego', lat: 32.7157, lon: -117.1611 },
+  { name: 'Atlanta', lat: 33.7490, lon: -84.3880 },
+  { name: 'Denver', lat: 39.7392, lon: -104.9903 },
+  { name: 'Seattle', lat: 47.6062, lon: -122.3321 }
+];
+const NICHES = ['dentist', 'clinic', 'doctors', 'veterinary'];
 const proto = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
 
 async function hasMX(domain) {
@@ -42,12 +55,12 @@ const shuffledCities = [...CITIES].sort(() => Math.random() - 0.5);
 for (const city of shuffledCities) {
   if (addedCount >= 25) break;
   const niche = NICHES[Math.floor(Math.random() * NICHES.length)];
-  console.log('Searching:', city, niche);
-  const q = '[out:json][timeout:20];area["name"="' + city + '"]["admin_level"="8"]->.a;nwr["amenity"="' + niche + '"]["website"](area.a);out tags 35;';
+  console.log('Searching:', city.name, niche);
+  const q = [out:json][timeout:20];nwr["amenity"="${niche}"]["website"](around:25000,${city.lat},${city.lon});out tags 40;;
   let elements = [];
   for (const s of servers) {
     try {
-      const r = await fetch(proto + s, { method: 'POST', headers: { 'User-Agent': 'AuditCRM/1.0', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(12000) });
+      const r = await fetch(proto + s, { method: 'POST', headers: { 'User-Agent': 'KellerWebAuditBot/1.0', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(12000) });
       const txt = await r.text();
       if (txt.trim().startsWith('{')) { elements = JSON.parse(txt).elements || []; break; }
     } catch {}
@@ -61,7 +74,7 @@ for (const city of shuffledCities) {
     const email = (el.tags?.email || await getEmail(site)).trim();
     if (email && !existing.includes(email)) {
       const name = (el.tags?.name || 'Local Practice').replace(/,/g, ' ').trim();
-      const row = [name, site, email, '', 'yes', 'osm', nowIso, 'Public OSM directory listing (' + city + ' ' + niche + ')'].join(',') + '\n';
+      const row = [name, site, email, '', 'yes', 'osm', nowIso, 'Public OSM directory listing (' + city.name + ' ' + niche + ')'].join(',') + '\n';
       fs.appendFileSync(outPath, row);
       existing += row;
       addedCount++;
