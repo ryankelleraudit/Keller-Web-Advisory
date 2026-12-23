@@ -164,6 +164,126 @@
       "emailHash": "de724336dba2ec4d6f0ee48c2ea7ebf8228d9e0aac9a1777e81fb2657c1df780",
       "sentAt": "2026-12-22T16:10:27.506Z",
       "domain": "mosaicmh.org"
+    },
+    {
+      "emailHash": "e3d5e60106cc1f8c9c1774b09b593d4a9eda92e3cd91c94ef9890248e90ae262",
+      "sentAt": "2026-12-23T15:39:58.170Z",
+      "domain": "alperdmd.com"
+    },
+    {
+      "emailHash": "e63a8c3cc6c8fdbe9bcde053bf9c17a2206f85dd7ce995969d06ca3a3217b684",
+      "sentAt": "2026-12-23T15:41:02.208Z",
+      "domain": "hellotend.com"
+    },
+    {
+      "emailHash": "826ad09a5454c39032fb8bb4e8fc94b9baf6634ae3da41bc35078358e44b3afe",
+      "sentAt": "2026-12-23T15:42:21.553Z",
+      "domain": "downtowndentalbrooklyn.com"
+    },
+    {
+      "emailHash": "db73d1cef1fb13da8628599ca827cf87162515ca3f7cbc46770aea52aa602463",
+      "sentAt": "2026-12-23T15:43:15.958Z",
+      "domain": "parkslopekidsdental.com"
+    },
+    {
+      "emailHash": "171a45ad4e72d9ac0fab0e4f934c63da788f569c018fc444708444fc2e95c43a",
+      "sentAt": "2026-12-23T15:44:11.542Z",
+      "domain": "dentalmadeeasy.com"
+    },
+    {
+      "emailHash": "c3db82fcfe453d2b989a2f77ccb3a9163b86b288fea877fcd9e8572de4c5ab01",
+      "sentAt": "2026-12-23T15:45:26.131Z",
+      "domain": "smilepop.com"
+    },
+    {
+      "emailHash": "8998d06c488c60eade391eaac263460c0af05c1247e2f3090a9ab28b190cd30c",
+      "sentAt": "2026-12-23T15:46:46.294Z",
+      "domain": "villagedentalmedicine.com"
+    },
+    {
+      "emailHash": "ff66fbf5c77d2f91ff8c9e2f75bd95ece4f2855edfffa7d9586f862a4e118bda",
+      "sentAt": "2026-12-23T15:48:12.247Z",
+      "domain": "gentlefamilydentalonhillside.com"
+    },
+    {
+      "emailHash": "3ea69fe5b0e933abc629393368dc938dee87f6f0df07de5700a13826a4e38516",
+      "sentAt": "2026-12-23T15:49:19.977Z",
+      "domain": "bedstuydentalarts.com"
+    },
+    {
+      "emailHash": "b5ebf47f19dcf0f2473b0cb9c54848a35270c34f9cbd9c28f730912eb855522e",
+      "sentAt": "2026-12-23T15:50:21.908Z",
+      "domain": "21stcenturycosmeticdental.com"
+    },
+    {
+      "emailHash": "cb62b59a06f57a8224de16e05374d738d49b0428d9c5f91b9982552db2604024",
+      "sentAt": "2026-12-23T15:51:23.457Z",
+      "domain": "bkortho.com"
+    },
+    {
+      "emailHash": "ad533422b3a5c347e530bf9b6e72a2356b94ea51195072098efd69abb125d4e9",
+      "sentAt": "2026-12-23T15:52:51.353Z",
+      "domain": "dentalartcare.com"
+    },
+    {
+      "emailHash": "3b4163f39a39320fd8018559df8e98939f48ca86936a02bfee2fafba30b12076",
+      "sentAt": "2026-12-23T15:54:17.858Z",
+      "domain": "serenitylaserdentalpc.com"
+    },
+    {
+      "emailHash": "f2fe9e4fbcc030b92b44593aacedb33f711bab56e58ca5c68172d090fab9dc85",
+      "sentAt": "2026-12-23T15:55:40.333Z",
+      "domain": "joyofsmile.com"
+    },
+    {
+      "emailHash": "8936f33569f47630240a0598417403192b489a7010121f1f448c06277381313a",
+      "sentAt": "2026-12-23T15:57:11.826Z",
+      "domain": "parksouthdentistry.com"
+    },
+    {
+      "emailHash": "e8d19ef7e2c681d355e59e1ec2b4aee083898bf1b876eaa9e4c91b83171c37fe",
+      "sentAt": "2026-12-23T15:58:39.957Z",
+      "domain": "1stidental.com"
+    },
+    {
+      "emailHash": "7c389c3a1933f445f0f6b35a1a2bd071468bba0588f82ddbbe91191fac4c5af3",
+      "sentAt": "2026-12-23T15:59:57.971Z",
+      "domain": "iadentistry.com"
+    },
+    {
+      "emailHash": "3511e3b6ab8347b8b848828607311f2c8fa2185cf462b1fb0ffc63b77a056317",
+      "sentAt": "2026-12-23T16:01:20.100Z",
+      "domain": "periony.com"
+    },
+    {
+      "emailHash": "27778eb7bd5b2f58416877a2fadc4b7c4cfa9e6fb71d8aa8a9ff458a1fc50621",
+      "sentAt": "2026-12-23T16:02:25.833Z",
+      "domain": "nycpediatricdentist.com"
+    },
+    {
+      "emailHash": "40bc4465db962e9df6c893055f99d2ec342f7ad8627a25c9482838b7d32acf8b",
+      "sentAt": "2026-12-23T16:03:47.496Z",
+      "domain": "gibbsortho.com"
+    },
+    {
+      "emailHash": "94a816d3858a068d8b77e8ca3a25319694023294e81ab84cf55b4d5a9406329a",
+      "sentAt": "2026-12-23T16:05:14.953Z",
+      "domain": "concerneddentalcare.com"
+    },
+    {
+      "emailHash": "5fe072d522da3701d39c4eff773138bfe37d8c5d9974324063c7d20699659522",
+      "sentAt": "2026-12-23T16:07:22.255Z",
+      "domain": "uwsdentalonline.com"
+    },
+    {
+      "emailHash": "8e338da041b254bb58f0e58cf12f88e81f33ace7e389c733ed2538ec666fa107",
+      "sentAt": "2026-12-23T16:08:13.956Z",
+      "domain": "etkinadds.com"
+    },
+    {
+      "emailHash": "235755bbe647bfc0f1674d99b67441b15ce7bb2c0158f1de5362b600bd27d303",
+      "sentAt": "2026-12-23T16:09:44.822Z",
+      "domain": "lovenationaldental.com"
     }
   ]
 }
