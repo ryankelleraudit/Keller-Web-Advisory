@@ -20,7 +20,7 @@ const ALLOWED_CONSENT_SOURCES = new Set([
   'explicit_opt_in',
   'incoming_request',
   'opt_in_form',
-  'website_form', 'osm',
+  'website_form',
 ]);
 
 function parseLeadsCsv(contents) {

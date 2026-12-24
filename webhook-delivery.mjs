@@ -16,21 +16,21 @@ let suppressionUpdateQueue = Promise.resolve();
 let orderStateQueue = Promise.resolve();
 const TIERS = {
   '69': {
-    variantEnv: 'PAYMENT_VARIANT_69',
+    priceEnv: 'PADDLE_PRICE_69',
     price: 69,
     title: 'Website Speed & Conversion Diagnostic',
     pipelineTier: 'standard',
     reportKey: 'standardDiagnostic',
   },
   '199': {
-    variantEnv: 'PAYMENT_VARIANT_199',
+    priceEnv: 'PADDLE_PRICE_199',
     price: 199,
     title: 'Full Conversion & Competitor Blueprint',
     pipelineTier: 'full_blueprint',
     reportKey: 'fullBlueprint',
   },
   '449': {
-    variantEnv: 'PAYMENT_VARIANT_449',
+    priceEnv: 'PADDLE_PRICE_449',
     price: 449,
     title: '8-Agent Auto-Fix Ready-to-Deploy Kit',
     pipelineTier: 'auto_fix',
@@ -50,18 +50,34 @@ function jsonResponse(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
-function verifyLemonSignature(rawBody, signature, secret) {
+function verifyPaddleSignature(rawBody, signature, secret) {
   if (
-    typeof signature !== 'string'
-    || !/^[a-f0-9]{64}$/i.test(signature)
+    !Buffer.isBuffer(rawBody)
+    || typeof signature !== 'string'
     || typeof secret !== 'string'
     || !secret
+  ) return false;
+  const fields = signature.split(';').map((field) => field.trim());
+  const timestamps = fields.filter((field) => field.startsWith('ts='));
+  const signatures = fields
+    .filter((field) => field.startsWith('h1='))
+    .map((field) => field.slice(3));
+  if (
+    timestamps.length !== 1
+    || !/^ts=\d+$/.test(timestamps[0])
+    || signatures.length === 0
+    || signatures.some((value) => !/^[a-f0-9]{64}$/i.test(value))
   ) {
     return false;
   }
-  const expected = createHmac('sha256', secret).update(rawBody).digest();
-  const supplied = Buffer.from(signature, 'hex');
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  const timestamp = timestamps[0].slice(3);
+  const expected = createHmac('sha256', secret)
+    .update(`${timestamp}:${rawBody.toString('utf8')}`, 'utf8')
+    .digest();
+  return signatures.some((signatureValue) => {
+    const supplied = Buffer.from(signatureValue, 'hex');
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  });
 }
 
 async function readRequestBody(request, limit = MAX_BODY_BYTES) {
@@ -95,44 +111,45 @@ async function saveJsonFile(filePath, data) {
   await rename(temporaryPath, filePath);
 }
 
-function getVariantTier(variantId) {
+function getPriceTier(priceId) {
   const matches = Object.entries(TIERS).filter(([key, tier]) => {
-    const configuredId = process.env[tier.variantEnv]?.trim();
-    return configuredId && String(variantId) === configuredId;
+    const configuredId = process.env[tier.priceEnv]?.trim();
+    return configuredId && String(priceId) === configuredId;
   });
   if (matches.length !== 1) {
-    throw new Error('The order variant does not match exactly one configured paid tier.');
+    throw new Error('The transaction price does not match exactly one configured Paddle tier.');
   }
   return matches[0][1];
 }
 
-function getOrderAttributes(payload) {
-  if (payload?.data?.type !== 'orders' || !payload.data.attributes) {
-    throw new TypeError('Webhook payload is not a Lemon Squeezy order object.');
-  }
-  return payload.data.attributes;
-}
-
 function getCustomerOrderDetails(payload) {
-  const attributes = getOrderAttributes(payload);
-  const customData = payload.meta?.custom_data;
-  if (!customData || typeof customData !== 'object' || Array.isArray(customData)) {
-    throw new Error('Order is missing required checkout custom data.');
+  const data = payload?.data;
+  if (payload?.event_type !== 'transaction.completed' || !data || typeof data !== 'object') {
+    throw new TypeError('Webhook payload is not a Paddle transaction.completed event.');
   }
+  if (data.status !== 'completed') {
+    throw new Error('Paddle transaction is not completed.');
+  }
+  const customData = data.custom_data && typeof data.custom_data === 'object' && !Array.isArray(data.custom_data)
+    ? data.custom_data
+    : {};
   const companyName = typeof customData.company_name === 'string'
     ? customData.company_name.trim()
     : '';
   const websiteUrl = typeof customData.website === 'string'
     ? customData.website.trim()
     : '';
-  const email = typeof attributes.user_email === 'string'
-    ? attributes.user_email.trim()
+  const emailValue = data.customer?.email
+    || customData.customer_email
+    || data.details?.customer?.email;
+  const email = typeof emailValue === 'string'
+    ? emailValue.trim()
     : '';
-  const variantId = attributes.first_order_item?.variant_id;
-  if (!companyName || !websiteUrl || !EMAIL_PATTERN.test(email) || variantId == null) {
-    throw new Error('Order is missing a company name, public website, valid customer email, or variant ID.');
+  const priceId = data.items?.[0]?.price?.id;
+  if (!companyName || !websiteUrl || !EMAIL_PATTERN.test(email) || !priceId) {
+    throw new Error('Paddle transaction is missing a company name, public website, valid customer email, or price ID.');
   }
-  const tier = getVariantTier(variantId);
+  const tier = getPriceTier(priceId);
   const competitorUrls = [
     customData.competitor_1,
     customData.competitor_2,
@@ -142,13 +159,13 @@ function getCustomerOrderDetails(payload) {
     throw new Error('Full Blueprint checkout requires three customer-provided competitor URLs.');
   }
   return {
-    attributes,
+    data,
     companyName,
     websiteUrl,
     email,
     tier,
     competitorUrls,
-    orderId: String(attributes.identifier || payload.data.id || ''),
+    orderId: String(data.id || ''),
   };
 }
 
@@ -314,11 +331,18 @@ async function deliverPaidOrder(payload, {
   telegramNotifier = sendTelegramSummary,
   statePath = path.join(getStateDirectory(), 'order-delivery-state.json'),
 } = {}) {
-  const { attributes, companyName, websiteUrl, email, tier, competitorUrls, orderId } = getCustomerOrderDetails(payload);
-  if (!orderId) throw new Error('Order is missing a stable order identifier.');
-  if (String(attributes.status).toLowerCase() !== 'paid' || attributes.refunded === true) {
-    return { status: 'not_paid', orderId };
+  const orderId = String(payload?.data?.id || '');
+  if (payload?.event_type !== 'transaction.completed' || payload?.data?.status !== 'completed') {
+    return { status: 'not_completed', orderId };
   }
+  const {
+    companyName,
+    websiteUrl,
+    email,
+    tier,
+    competitorUrls,
+  } = getCustomerOrderDetails(payload);
+  if (!orderId) throw new Error('Order is missing a stable order identifier.');
   const suppression = await readSuppressionHashes();
   const emailHash = createEmailStateHash(email);
   if (suppression.has(emailHash)) {
@@ -420,10 +444,10 @@ async function deliverPaidOrder(payload, {
 }
 
 async function handleWebhook(request, response, options) {
-  const secret = process.env.LEMON_SQUEEZY_WEBHOOK_SECRET?.trim();
-  if (!secret) throw new Error('LEMON_SQUEEZY_WEBHOOK_SECRET is not configured.');
+  const secret = process.env.PADDLE_WEBHOOK_SECRET?.trim();
+  if (!secret) throw new Error('PADDLE_WEBHOOK_SECRET is not configured.');
   const rawBody = await readRequestBody(request);
-  if (!verifyLemonSignature(rawBody, request.headers['x-signature'], secret)) {
+  if (!verifyPaddleSignature(rawBody, request.headers['paddle-signature'], secret)) {
     jsonResponse(response, 401, { error: 'Invalid webhook signature.' });
     return;
   }
@@ -435,12 +459,16 @@ async function handleWebhook(request, response, options) {
     jsonResponse(response, 400, { error: 'Webhook body must be valid JSON.' });
     return;
   }
-  if (payload?.meta?.event_name !== 'order_created') {
+  if (payload?.event_type !== 'transaction.completed') {
     jsonResponse(response, 200, { status: 'ignored_event' });
     return;
   }
 
-  const orderId = String(payload?.data?.attributes?.identifier || payload?.data?.id || '');
+  const orderId = String(payload?.data?.id || '');
+  if (payload?.data?.status !== 'completed') {
+    jsonResponse(response, 200, { status: 'not_completed', orderId });
+    return;
+  }
   if (orderId && inFlightOrders.has(orderId)) {
     jsonResponse(response, 200, { status: 'already_processing' });
     return;
@@ -465,11 +493,21 @@ export function createWebhookServer(options = {}) {
           'Cache-Control': 'no-store',
           'Access-Control-Allow-Origin': '*',
         });
-        response.end(JSON.stringify({
-          '69': process.env.PAYMENT_LINK_69?.trim() || '',
-          '199': process.env.PAYMENT_LINK_199?.trim() || '',
-          '449': process.env.PAYMENT_LINK_449?.trim() || '',
-        }));
+        const config = {
+          PADDLE_LINK_69: process.env.PADDLE_LINK_69?.trim() || '',
+          PADDLE_LINK_199: process.env.PADDLE_LINK_199?.trim() || '',
+          PADDLE_LINK_449: process.env.PADDLE_LINK_449?.trim() || '',
+        };
+        for (const name of [
+          'PADDLE_CLIENT_TOKEN',
+          'PADDLE_PRICE_69',
+          'PADDLE_PRICE_199',
+          'PADDLE_PRICE_449',
+        ]) {
+          const value = process.env[name]?.trim();
+          if (value) config[name] = value;
+        }
+        response.end(JSON.stringify(config));
         return;
       }
       if (request.method === 'GET' && url.pathname === '/suppression-list') {
@@ -502,7 +540,7 @@ export function createWebhookServer(options = {}) {
   });
 }
 
-export { deliverPaidOrder, getCustomerOrderDetails, verifyLemonSignature };
+export { deliverPaidOrder, getCustomerOrderDetails, verifyPaddleSignature };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const port = Number(process.env.PORT ?? 3000);

@@ -8,11 +8,11 @@ Website audit reports and customer-requested implementation kits for opted-in bu
 2. Copy `.env.example` to `.env` and configure at least one AI provider, Brevo SMTP credentials and optional turboSMTP fallback credentials, `PUBLIC_BASE_URL`, `UNSUBSCRIBE_SECRET`, and `SENT_LEADS_HASH_SECRET`.
 3. Keep `.env`, contact data, order state, and credentials private. Set `STATE_DIRECTORY` to persistent storage if the webhook host does not preserve its application directory across restarts.
 4. Run `npm test` and `node --check` on the `.mjs` files before deployment.
-5. Run the order server with `npm run webhook`. Expose it through HTTPS and configure the Lemon Squeezy webhook URL as `https://your-domain.example/webhook-delivery`, subscribed to `order_created`.
+5. Run the order server with `npm run webhook`. Expose it through HTTPS and configure the Paddle Billing webhook URL as `https://your-domain.example/webhook-delivery`, subscribed to `transaction.completed`.
 
-The order server requires `LEMON_SQUEEZY_WEBHOOK_SECRET` and the three `PAYMENT_VARIANT_*` IDs. Set `PAYMENT_LINK_69`, `PAYMENT_LINK_199`, and `PAYMENT_LINK_449` to HTTPS checkout URLs. The storefront reads them from `GET /payment-links`; serve the storefront and webhook on the same origin or set `data-payment-config-url` in `index.html` to the webhook's public `/payment-links` URL. When a payment link is empty, the service button falls back to a polite email request.
+The order server requires `PADDLE_WEBHOOK_SECRET`, `PADDLE_CLIENT_TOKEN`, and the three `PADDLE_PRICE_*` IDs. Configure `PADDLE_LINK_69`, `PADDLE_LINK_199`, and `PADDLE_LINK_449` with the matching Paddle checkout links. The storefront reads this public configuration from `GET /payment-links`; serve the storefront and webhook on the same origin or set `data-payment-config-url` in `index.html` to the webhook's public `/payment-links` URL. The page uses Paddle.js to pass customer email and order details as checkout customer data and transaction `customData`. If checkout configuration is unavailable, the modal prepares a checkout-support email request instead.
 
-Checkout passes `company_name` and `website` as custom data. Full Blueprint checkout also passes `competitor_1`, `competitor_2`, and `competitor_3`. The webhook only fulfills paid orders with a valid signature and the required customer-supplied data. The $449 code kit contains suggestions for review; it does not deploy changes.
+The webhook verifies Paddle's `Paddle-Signature` header and fulfills only completed transactions with a configured price ID and required customer-supplied data. The audit, report QA, suppression, unsubscribe, and Telegram notification flows remain in place. The $449 code kit contains suggestions for review; it does not deploy changes.
 
 ## Opt-in email rules
 

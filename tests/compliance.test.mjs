@@ -11,7 +11,11 @@ import {
   sendAuditEmail,
 } from '../agents/6-closer.mjs';
 import { reviewOutboundEmail } from '../agents/7-qa-director.mjs';
-import { createWebhookServer, verifyLemonSignature } from '../webhook-delivery.mjs';
+import {
+  createWebhookServer,
+  getCustomerOrderDetails,
+  verifyPaddleSignature,
+} from '../webhook-delivery.mjs';
 import { runBatch } from '../run-batch.mjs';
 
 test('email delivery falls back from Brevo to turboSMTP and normalizes its host', async () => {
@@ -158,13 +162,275 @@ test('QA performs one rewrite when the initial message does not pass', async () 
   assert.equal(result.score, 100);
 });
 
-test('webhook signature verification accepts only the matching HMAC', async () => {
-  const body = Buffer.from('{"meta":{"event_name":"order_created"}}');
-  const secret = 'test-secret';
-  const signature = createHmac('sha256', secret).update(body).digest('hex');
-  assert.equal(verifyLemonSignature(body, signature, secret), true);
-  assert.equal(verifyLemonSignature(body, signature, 'wrong-secret'), false);
-  assert.equal(verifyLemonSignature(body, 'not-a-signature', secret), false);
+test('Paddle webhook signature verification checks the timestamped body HMAC', async () => {
+  const body = Buffer.from('{"event_type":"transaction.completed"}');
+  const secret = 'test-paddle-secret';
+  const timestamp = '1734748800';
+  const digest = createHmac('sha256', secret)
+    .update(`${timestamp}:${body.toString('utf8')}`)
+    .digest('hex');
+  const signature = `ts=${timestamp};h1=${digest}`;
+  assert.equal(verifyPaddleSignature(body, signature, secret), true);
+  assert.equal(verifyPaddleSignature(body, signature, 'wrong-secret'), false);
+  assert.equal(verifyPaddleSignature(body, `ts=${timestamp};h1=not-a-signature`, secret), false);
+  assert.equal(verifyPaddleSignature(body, `ts=${timestamp};${signature}`, secret), false);
+});
+
+test('Paddle transaction parsing selects configured price tiers and customer email fallbacks', () => {
+  const priceEnv = {
+    PADDLE_PRICE_69: 'pri_test_69',
+    PADDLE_PRICE_199: 'pri_test_199',
+    PADDLE_PRICE_449: 'pri_test_449',
+  };
+  const previousEnv = Object.fromEntries(Object.keys(priceEnv).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, priceEnv);
+  const base = {
+    event_type: 'transaction.completed',
+    data: {
+      id: 'txn_test',
+      status: 'completed',
+      custom_data: {
+        company_name: 'Acme',
+        website: 'https://acme.example',
+        competitor_1: 'https://one.example',
+        competitor_2: 'https://two.example',
+        competitor_3: 'https://three.example',
+      },
+    },
+  };
+
+  try {
+    for (const [price, priceId] of [['69', 'pri_test_69'], ['199', 'pri_test_199'], ['449', 'pri_test_449']]) {
+      const details = getCustomerOrderDetails({
+        ...base,
+        data: {
+          ...base.data,
+          customer: { email: 'customer@example.com' },
+          items: [{ price: { id: priceId } }],
+        },
+      });
+      assert.equal(details.tier.price, Number(price));
+      assert.equal(details.email, 'customer@example.com');
+      assert.equal(details.orderId, 'txn_test');
+      if (price === '199') assert.deepEqual(details.competitorUrls, [
+        'https://one.example',
+        'https://two.example',
+        'https://three.example',
+      ]);
+    }
+
+    const customEmailDetails = getCustomerOrderDetails({
+      ...base,
+      data: {
+        ...base.data,
+        custom_data: { ...base.data.custom_data, customer_email: 'custom@example.com' },
+        items: [{ price: { id: 'pri_test_69' } }],
+      },
+    });
+    assert.equal(customEmailDetails.email, 'custom@example.com');
+
+    const detailsEmail = getCustomerOrderDetails({
+      ...base,
+      data: {
+        ...base.data,
+        details: { customer: { email: 'details@example.com' } },
+        items: [{ price: { id: 'pri_test_69' } }],
+      },
+    });
+    assert.equal(detailsEmail.email, 'details@example.com');
+  } finally {
+    for (const [name, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test('Paddle transaction.completed webhook fulfills once and exposes payment configuration', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-paddle-webhook-'));
+  const envNames = [
+    'STATE_DIRECTORY',
+    'PADDLE_WEBHOOK_SECRET',
+    'PADDLE_CLIENT_TOKEN',
+    'PADDLE_LINK_69',
+    'PADDLE_LINK_199',
+    'PADDLE_LINK_449',
+    'PADDLE_PRICE_69',
+    'PADDLE_PRICE_199',
+    'PADDLE_PRICE_449',
+    'SENT_LEADS_HASH_SECRET',
+    'UNSUBSCRIBE_SECRET',
+    'PUBLIC_BASE_URL',
+  ];
+  const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
+  Object.assign(process.env, {
+    STATE_DIRECTORY: directory,
+    PADDLE_WEBHOOK_SECRET: 'paddle-test-secret',
+    PADDLE_CLIENT_TOKEN: 'test_client_token',
+    PADDLE_LINK_69: 'https://checkout.paddle.com/link_69',
+    PADDLE_LINK_199: 'https://checkout.paddle.com/link_199',
+    PADDLE_LINK_449: 'https://checkout.paddle.com/link_449',
+    PADDLE_PRICE_69: 'pri_test_69',
+    PADDLE_PRICE_199: 'pri_test_199',
+    PADDLE_PRICE_449: 'pri_test_449',
+    SENT_LEADS_HASH_SECRET: 'test-order-hash-secret',
+    UNSUBSCRIBE_SECRET: 'test-order-unsubscribe-secret',
+    PUBLIC_BASE_URL: 'https://audit.example',
+  });
+  const pipelineCalls = [];
+  const sentEmails = [];
+  const telegramMessages = [];
+  const server = createWebhookServer({
+    runPipeline: async (input) => {
+      pipelineCalls.push(input);
+      return {
+        reports: { fullBlueprint: { html: '<html><body>report</body></html>' } },
+        reportQA: { approved: true },
+        inspection: { findings: [], pageUnavailable: false },
+      };
+    },
+    emailSender: async (message) => { sentEmails.push(message); },
+    telegramNotifier: async (message) => { telegramMessages.push(message); },
+  });
+
+  try {
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+    const configResponse = await fetch(`${baseUrl}/payment-links`);
+    assert.equal(configResponse.status, 200);
+    assert.deepEqual(await configResponse.json(), {
+      PADDLE_LINK_69: 'https://checkout.paddle.com/link_69',
+      PADDLE_LINK_199: 'https://checkout.paddle.com/link_199',
+      PADDLE_LINK_449: 'https://checkout.paddle.com/link_449',
+      PADDLE_CLIENT_TOKEN: 'test_client_token',
+      PADDLE_PRICE_69: 'pri_test_69',
+      PADDLE_PRICE_199: 'pri_test_199',
+      PADDLE_PRICE_449: 'pri_test_449',
+    });
+
+    const payload = {
+      event_type: 'transaction.completed',
+      data: {
+        id: 'txn_full_blueprint_test',
+        status: 'completed',
+        customer: { email: 'buyer@example.com' },
+        custom_data: {
+          company_name: 'Acme Company',
+          website: 'https://acme.example',
+          competitor_1: 'https://one.example',
+          competitor_2: 'https://two.example',
+          competitor_3: 'https://three.example',
+        },
+        items: [{ price: { id: 'pri_test_199' } }],
+      },
+    };
+    const body = JSON.stringify(payload);
+    const signedHeaders = (signedBody) => {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const digest = createHmac('sha256', process.env.PADDLE_WEBHOOK_SECRET)
+        .update(`${timestamp}:${signedBody}`)
+        .digest('hex');
+      return {
+        'Content-Type': 'application/json',
+        'Paddle-Signature': `ts=${timestamp};h1=${digest}`,
+      };
+    };
+    const headers = signedHeaders(body);
+
+    const invalidSignatureResponse = await fetch(`${baseUrl}/webhook-delivery`, {
+      method: 'POST',
+      headers: { ...headers, 'Paddle-Signature': 'ts=1;h1=invalid' },
+      body,
+    });
+    assert.equal(invalidSignatureResponse.status, 401);
+
+    const incompleteBody = JSON.stringify({
+      ...payload,
+      data: { ...payload.data, id: 'txn_not_completed', status: 'draft' },
+    });
+    const incompleteResponse = await fetch(`${baseUrl}/webhook-delivery`, {
+      method: 'POST',
+      headers: signedHeaders(incompleteBody),
+      body: incompleteBody,
+    });
+    assert.equal(incompleteResponse.status, 200);
+    assert.deepEqual(await incompleteResponse.json(), {
+      status: 'not_completed',
+      orderId: 'txn_not_completed',
+    });
+    assert.equal(pipelineCalls.length, 0);
+
+    const deliveryResponse = await fetch(`${baseUrl}/webhook-delivery`, {
+      method: 'POST',
+      headers,
+      body,
+    });
+    assert.equal(deliveryResponse.status, 200);
+    assert.deepEqual(await deliveryResponse.json(), {
+      status: 'sent',
+      orderId: 'txn_full_blueprint_test',
+    });
+    assert.equal(pipelineCalls.length, 1);
+    assert.equal(pipelineCalls[0].requestedTier, 'full_blueprint');
+    assert.deepEqual(pipelineCalls[0].competitorUrls, [
+      'https://one.example',
+      'https://two.example',
+      'https://three.example',
+    ]);
+    assert.equal(sentEmails.length, 1);
+    assert.equal(sentEmails[0].to, 'buyer@example.com');
+    assert.equal(sentEmails[0].consentSource, 'paid_order');
+    assert.equal(telegramMessages.length, 1);
+
+    const duplicateResponse = await fetch(`${baseUrl}/webhook-delivery`, {
+      method: 'POST',
+      headers,
+      body,
+    });
+    assert.equal(duplicateResponse.status, 200);
+    assert.deepEqual(await duplicateResponse.json(), {
+      status: 'already_delivered',
+      orderId: 'txn_full_blueprint_test',
+    });
+    assert.equal(pipelineCalls.length, 1);
+    assert.equal(sentEmails.length, 1);
+
+    await writeFile(
+      path.join(directory, 'suppression-list.json'),
+      JSON.stringify([createEmailStateHash('blocked@example.com')]),
+    );
+    const suppressedPayload = {
+      ...payload,
+      data: {
+        ...payload.data,
+        id: 'txn_suppressed_test',
+        customer: { email: 'blocked@example.com' },
+      },
+    };
+    const suppressedBody = JSON.stringify(suppressedPayload);
+    const suppressedResponse = await fetch(`${baseUrl}/webhook-delivery`, {
+      method: 'POST',
+      headers: signedHeaders(suppressedBody),
+      body: suppressedBody,
+    });
+    assert.equal(suppressedResponse.status, 200);
+    assert.deepEqual(await suppressedResponse.json(), {
+      status: 'suppressed',
+      orderId: 'txn_suppressed_test',
+    });
+    assert.equal(pipelineCalls.length, 1);
+    assert.equal(sentEmails.length, 1);
+    assert.equal(telegramMessages.length, 2);
+    assert.match(telegramMessages[1], /address is suppressed/);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+    for (const [name, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test('one-click unsubscribe writes a normalized hash to suppression state', async () => {
@@ -280,6 +546,8 @@ test('batch skips suppressed contacts and does not exceed the daily send limit',
 
 test('batch skips directory-sourced leads even when marked as opted in', async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-audit-test-'));
+  const previousHashSecret = process.env.SENT_LEADS_HASH_SECRET;
+  process.env.SENT_LEADS_HASH_SECRET = 'test-directory-hash-secret';
   try {
     const leadsPath = path.join(directory, 'leads.csv');
     const sentPath = path.join(directory, 'sent-leads.json');
@@ -317,6 +585,8 @@ test('batch skips directory-sourced leads even when marked as opted in', async (
     assert.equal(sends, 0);
     await assert.rejects(readFile(sentPath, 'utf8'), { code: 'ENOENT' });
   } finally {
+    if (previousHashSecret === undefined) delete process.env.SENT_LEADS_HASH_SECRET;
+    else process.env.SENT_LEADS_HASH_SECRET = previousHashSecret;
     await rm(directory, { recursive: true, force: true });
   }
 });

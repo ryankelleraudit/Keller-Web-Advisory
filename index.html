@@ -320,6 +320,9 @@
     .request-fields { display: grid; gap: 13px; }
     .request-field { display: grid; gap: 6px; }
     .request-field label { color: #d4dae4; font-size: 12px; font-weight: 600; }
+    .request-fields fieldset { min-width: 0; padding: 0; border: 0; }
+    .request-fields fieldset:not([hidden]) { display: grid; grid-column: 1 / -1; gap: 12px; }
+    .request-fields legend { margin-bottom: 9px; color: #d4dae4; font-size: 12px; font-weight: 650; }
     .request-fields .button { width: 100%; margin-top: 5px; }
     .form-confirmation { min-height: 20px; margin: 13px 0 0; color: var(--green); font-size: 12px; }
     .legal-dialog { width: min(700px, calc(100% - 30px)); }
@@ -628,15 +631,6 @@
             <button class="button secondary" type="button" data-tier="449">Choose Auto-Fix Kit <span aria-hidden="true">→</span></button>
           </article>
         </div>
-        <form class="visually-hidden" id="order-form" aria-hidden="true" hidden>
-          <label for="company-name">Business name<input id="company-name" name="company_name" autocomplete="organization"></label>
-          <label for="website-url">Website URL<input id="website-url" name="website" type="url" placeholder="https://example.com"></label>
-          <label for="competitor-one">Competitor website 1 (Full Blueprint)<input id="competitor-one" name="competitor_1" type="url" placeholder="https://competitor-one.com"></label>
-          <label for="competitor-two">Competitor website 2 (Full Blueprint)<input id="competitor-two" name="competitor_2" type="url" placeholder="https://competitor-two.com"></label>
-          <label class="wide" for="competitor-three">Competitor website 3 (Full Blueprint)<input id="competitor-three" name="competitor_3" type="url" placeholder="https://competitor-three.com"></label>
-          <button class="button" type="submit">Continue to secure checkout <span aria-hidden="true">→</span></button>
-          <p id="checkout-status" role="status" aria-live="polite"></p>
-        </form>
         <p class="pricing-note">Checkout is securely processed by Paddle. Payment details are handled by the payment provider.</p>
       </div>
     </section>
@@ -678,22 +672,28 @@
   <dialog class="request-dialog" id="priority-checkout-dialog" aria-labelledby="priority-title">
     <div class="dialog-inner">
       <div class="dialog-head">
-        <div><span class="eyebrow">Secure checkout unavailable</span><h2 id="priority-title">Request Priority Checkout Link</h2></div>
+        <div><span class="eyebrow" id="checkout-eyebrow">Secure Paddle checkout</span><h2 id="priority-title">Complete Your Checkout</h2></div>
         <button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">×</button>
       </div>
-      <p class="dialog-copy">Share your business details and selected scan. Your email app will prepare a request; you will need to send it to complete the request. This is a checkout-support request, not a consulting service.</p>
-      <form class="request-fields" id="priority-form">
-        <div class="request-field"><label for="priority-business">Business Name</label><input id="priority-business" name="business_name" required maxlength="120" autocomplete="organization"></div>
-        <div class="request-field"><label for="priority-website">Website URL</label><input id="priority-website" name="website" type="url" placeholder="https://example.com" required></div>
-        <div class="request-field"><label for="priority-email">Email</label><input id="priority-email" name="email" type="email" autocomplete="email" required></div>
-        <div class="request-field"><label for="priority-tier">Selected Tier</label><select id="priority-tier" name="tier" required>
+      <p class="dialog-copy" id="checkout-copy">Enter your business and website details for your selected self-serve scan.</p>
+      <form class="request-fields" id="order-form">
+        <div class="request-field"><label for="company-name">Business name</label><input id="company-name" name="company_name" required maxlength="120" autocomplete="organization"></div>
+        <div class="request-field"><label for="website-url">Website URL</label><input id="website-url" name="website" type="url" placeholder="https://example.com" required></div>
+        <div class="request-field"><label for="customer-email">Email</label><input id="customer-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="request-field"><label for="priority-tier">Selected tier</label><select id="priority-tier" name="tier" required>
           <option value="69">Website Speed &amp; Conversion Diagnostic — $69</option>
           <option value="199">Full Conversion &amp; Competitor Blueprint — $199</option>
           <option value="449">8-Agent Auto-Fix Ready-to-Deploy Kit — $449</option>
         </select></div>
-        <button class="button" type="submit">Prepare checkout request <span aria-hidden="true">→</span></button>
+        <fieldset id="competitor-fields" hidden>
+          <legend>Competitor websites for the $199 Full Blueprint</legend>
+          <div class="request-field"><label for="competitor-one">Competitor website 1</label><input id="competitor-one" name="competitor_1" type="url" placeholder="https://competitor-one.com"></div>
+          <div class="request-field"><label for="competitor-two">Competitor website 2</label><input id="competitor-two" name="competitor_2" type="url" placeholder="https://competitor-two.com"></div>
+          <div class="request-field"><label for="competitor-three">Competitor website 3</label><input id="competitor-three" name="competitor_3" type="url" placeholder="https://competitor-three.com"></div>
+        </fieldset>
+        <button class="button" type="submit" id="checkout-submit">Continue to Paddle checkout <span aria-hidden="true">→</span></button>
+        <p class="form-confirmation" id="checkout-status" role="status" aria-live="polite"></p>
       </form>
-      <p class="form-confirmation" id="priority-confirmation" role="status" aria-live="polite"></p>
     </div>
   </dialog>
 
@@ -731,17 +731,21 @@
 
   <script>
     (() => {
-      const email = 'ryan.keller.audit@gmail.com';
       const form = document.getElementById('order-form');
       const status = document.getElementById('checkout-status');
       const tierButtons = [...document.querySelectorAll('[data-tier]')];
       let paymentLinks = {};
+      let priceIds = {};
+      let paddleClientToken = '';
       let checkoutReady = false;
+      let paddleLoadPromise;
+      let paddleInitialized = false;
 
       document.getElementById('year').textContent = String(new Date().getFullYear());
       const configUrl = document.body.dataset.paymentConfigUrl || '/payment-links';
+      let paymentConfigPromise = Promise.resolve();
       if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        fetch(configUrl, { credentials: 'omit' })
+        paymentConfigPromise = fetch(configUrl, { credentials: 'omit' })
           .then((response) => {
             if (!response.ok) throw new Error('Payment link configuration is unavailable.');
             return response.json();
@@ -750,7 +754,17 @@
             if (!links || typeof links !== 'object' || Array.isArray(links)) {
               throw new TypeError('Payment link configuration must be an object.');
             }
-            paymentLinks = links;
+            paymentLinks = {
+              '69': links.PADDLE_LINK_69 || '',
+              '199': links.PADDLE_LINK_199 || '',
+              '449': links.PADDLE_LINK_449 || '',
+            };
+            priceIds = {
+              '69': links.PADDLE_PRICE_69 || '',
+              '199': links.PADDLE_PRICE_199 || '',
+              '449': links.PADDLE_PRICE_449 || '',
+            };
+            paddleClientToken = links.PADDLE_CLIENT_TOKEN || '';
             checkoutReady = true;
           })
           .catch(() => {
@@ -759,11 +773,60 @@
           });
       }
 
-      function setCheckoutRequest(tier, message) {
+      function hasPaddleCheckout(tier) {
+        return checkoutReady
+          && Boolean(paymentLinks[tier])
+          && Boolean(priceIds[tier])
+          && Boolean(paddleClientToken);
+      }
+
+      function loadPaddleSdk() {
+        if (window.Paddle) return Promise.resolve(window.Paddle);
+        if (!paddleLoadPromise) {
+          paddleLoadPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+            script.async = true;
+            script.onload = () => {
+              if (window.Paddle) resolve(window.Paddle);
+              else reject(new Error('The Paddle checkout library did not initialize.'));
+            };
+            script.onerror = () => reject(new Error('The Paddle checkout library could not be loaded.'));
+            document.head.append(script);
+          }).catch((error) => {
+            paddleLoadPromise = undefined;
+            throw error;
+          });
+        }
+        return paddleLoadPromise;
+      }
+
+      function updateCheckoutTier() {
+        const tier = document.getElementById('priority-tier').value;
+        const competitorFields = document.getElementById('competitor-fields');
+        competitorFields.hidden = tier !== '199';
+        [1, 2, 3].forEach((number) => {
+          document.getElementById('competitor-' + ['one', 'two', 'three'][number - 1]).required = tier === '199';
+        });
+        const configured = hasPaddleCheckout(tier);
+        document.getElementById('checkout-eyebrow').textContent = configured
+          ? 'Secure Paddle checkout'
+          : 'Checkout support';
+        document.getElementById('priority-title').textContent = configured
+          ? 'Complete Your Checkout'
+          : 'Request Priority Checkout Link';
+        document.getElementById('checkout-copy').textContent = configured
+          ? 'Your business details will be attached securely to your Paddle transaction. Checkout is a one-time purchase of self-serve software.'
+          : 'Paddle checkout is not fully configured for this scan. Submit your details to prepare a checkout-support email. This is a self-serve software purchase, not a consulting service.';
+        document.getElementById('checkout-submit').innerHTML = configured
+          ? 'Continue to Paddle checkout <span aria-hidden="true">→</span>'
+          : 'Prepare checkout request <span aria-hidden="true">→</span>';
+      }
+
+      function setCheckoutRequest(tier) {
         document.getElementById('priority-tier').value = tier;
-        document.getElementById('priority-confirmation').textContent = '';
-        document.getElementById('priority-title').textContent = 'Request Priority Checkout Link';
-        document.querySelector('#priority-checkout-dialog .dialog-copy').textContent = message;
+        status.textContent = '';
+        updateCheckoutTier();
         document.getElementById('priority-checkout-dialog').showModal();
       }
 
@@ -779,11 +842,32 @@
         }
       }
 
-      let selectedTier = '';
-      function continueToCheckout(tier) {
+      function prepareCheckoutRequest({ company, website, email, tier, competitors }) {
+        const tierTitles = {
+          '69': 'Website Speed & Conversion Diagnostic — $69',
+          '199': 'Full Conversion & Competitor Blueprint — $199',
+          '449': '8-Agent Auto-Fix Ready-to-Deploy Kit — $449',
+        };
+        const body = [
+          'Business: ' + company,
+          'Website: ' + website,
+          'Email: ' + email,
+          'Selected tier: ' + tierTitles[tier],
+          ...competitors.map((url, index) => `Competitor ${index + 1}: ${url}`),
+        ].join('\n');
+        status.textContent = 'Your email app is opening with the request. Send the prepared email to complete it.';
+        window.location.href = `mailto:ryan.keller.audit@gmail.com?subject=${encodeURIComponent('Priority Paddle checkout request')}&body=${encodeURIComponent(body)}`;
+      }
+
+      async function continueToCheckout(event) {
+        event.preventDefault();
+        await paymentConfigPromise;
+        updateCheckoutTier();
+        const tier = document.getElementById('priority-tier').value;
         if (!form.reportValidity()) return;
         const company = getFormValue('company_name');
         const website = getFormValue('website');
+        const email = getFormValue('email');
         const competitors = [1, 2, 3].map((number) => getFormValue('competitor_' + number));
         if (!isHttpsUrl(website)) {
           status.textContent = 'Please enter a public website address beginning with https://.';
@@ -800,30 +884,39 @@
           document.getElementById('competitor-one').focus();
           return;
         }
-
-        const configuredLink = paymentLinks[tier];
-        if (!checkoutReady || !configuredLink) {
-          setCheckoutRequest(tier, 'Paddle checkout is not configured for this scan. Share your business details and selected tier to prepare a checkout-support email. This is a self-serve software purchase, not a consulting service.');
+        if (!hasPaddleCheckout(tier)) {
+          prepareCheckoutRequest({ company, website, email, tier, competitors: tier === '199' ? competitors : [] });
           return;
         }
-
-        try {
-          const checkout = new URL(configuredLink);
-          if (checkout.protocol !== 'https:') throw new Error('Checkout links must use HTTPS.');
-          const custom = {
-            company_name: company,
-            website,
-            competitor_1: competitors[0],
-            competitor_2: competitors[1],
-            competitor_3: competitors[2],
-          };
-          Object.entries(custom).forEach(([key, value]) => {
-            if (value) checkout.searchParams.set('checkout[custom][' + key + ']', value);
+        const paddleData = {
+          company_name: company,
+          website,
+          customer_email: email,
+        };
+        if (tier === '199') {
+          competitors.forEach((url, index) => {
+            paddleData[`competitor_${index + 1}`] = url;
           });
-          status.textContent = 'Opening secure Paddle checkout…';
-          window.location.assign(checkout.href);
-        } catch {
-          setCheckoutRequest(tier, 'The configured checkout link could not be opened. Share your details to prepare a checkout-support email.');
+        }
+        const submitButton = document.getElementById('checkout-submit');
+        submitButton.disabled = true;
+        try {
+          const paddle = await loadPaddleSdk();
+          if (!paddleInitialized) {
+            paddle.Initialize({ token: paddleClientToken });
+            paddleInitialized = true;
+          }
+          paddle.Checkout.open({
+            items: [{ priceId: priceIds[tier], quantity: 1 }],
+            customer: { email },
+            customData: paddleData,
+          });
+          document.getElementById('priority-checkout-dialog').close();
+        } catch (error) {
+          status.textContent = error instanceof Error
+            ? `Paddle checkout could not be opened: ${error.message}`
+            : 'Paddle checkout could not be opened. Please try again.';
+          submitButton.disabled = false;
         }
       }
 
@@ -834,31 +927,11 @@
             status.textContent = 'This scan tier is unavailable.';
             return;
           }
-          document.getElementById('priority-tier').value = tier;
-          if (!checkoutReady || !paymentLinks[tier]) {
-            setCheckoutRequest(tier, 'Paddle checkout is not configured for this scan. Share your business details and selected tier to prepare a checkout-support email. This is a self-serve software purchase, not a consulting service.');
-            return;
-          }
-          selectedTier = tier;
-          form.hidden = false;
-          form.setAttribute('aria-hidden', 'false');
-          form.classList.remove('visually-hidden');
-          document.getElementById('company-name').required = true;
-          document.getElementById('website-url').required = true;
-          [1, 2, 3].forEach((number) => {
-            document.getElementById('competitor-' + ['one', 'two', 'three'][number - 1]).required = tier === '199';
-          });
-          status.textContent = tier === '199'
-            ? 'Enter your business, website, and three competitor URLs to continue.'
-            : 'Enter your business and website to continue.';
-          form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          document.getElementById('company-name').focus({ preventScroll: true });
+          setCheckoutRequest(tier);
         });
       });
-      form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        continueToCheckout(selectedTier);
-      });
+      document.getElementById('priority-tier').addEventListener('change', updateCheckoutTier);
+      form.addEventListener('submit', continueToCheckout);
 
       const scannerForm = document.getElementById('scanner-form');
       const scanButton = document.getElementById('scan-button');
@@ -950,27 +1023,6 @@
       visitorRange.addEventListener('input', updateRoi);
       valueRange.addEventListener('input', updateRoi);
       updateRoi();
-
-      const priorityForm = document.getElementById('priority-form');
-      priorityForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (!priorityForm.reportValidity()) return;
-        const details = new FormData(priorityForm);
-        const tiers = {
-          '69': 'Website Speed & Conversion Diagnostic — $69',
-          '199': 'Full Conversion & Competitor Blueprint — $199',
-          '449': '8-Agent Auto-Fix Ready-to-Deploy Kit — $449',
-        };
-        const subject = 'Priority checkout link request';
-        const body = [
-          'Business: ' + details.get('business_name'),
-          'Website: ' + details.get('website'),
-          'Email: ' + details.get('email'),
-          'Selected tier: ' + tiers[details.get('tier')],
-        ].join('\n');
-        document.getElementById('priority-confirmation').textContent = 'Your email app is opening with the request. Send the prepared email to complete it.';
-        window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      });
 
       document.querySelectorAll('[data-dialog-open]').forEach((link) => {
         link.addEventListener('click', (event) => {
