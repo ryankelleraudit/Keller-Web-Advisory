@@ -284,6 +284,121 @@
       "emailHash": "235755bbe647bfc0f1674d99b67441b15ce7bb2c0158f1de5362b600bd27d303",
       "sentAt": "2026-12-23T16:09:44.822Z",
       "domain": "lovenationaldental.com"
+    },
+    {
+      "emailHash": "5cc46efb633b8c925bc76ef85c19a1ab490a94e7a8acb53633566bf155701d21",
+      "sentAt": "2026-12-24T15:40:26.726Z",
+      "domain": "banfield.com"
+    },
+    {
+      "emailHash": "df92ffa339aca302885fd3a077d5797834253ac224ed0337d767683d01f1e46f",
+      "sentAt": "2026-12-24T15:41:21.522Z",
+      "domain": "gonvc.com"
+    },
+    {
+      "emailHash": "cd6663e2ebb4dd504e7a8d702e43a8ccbb95826cfea1c74cd17453073cf7c9b8",
+      "sentAt": "2026-12-24T15:42:42.430Z",
+      "domain": "gonvc.com"
+    },
+    {
+      "emailHash": "bb956f96ea59942aaf0f98ca6430c024e219f21d8fd0287b5a30a52941c2d0f2",
+      "sentAt": "2026-12-24T15:43:57.962Z",
+      "domain": "gonvc.com"
+    },
+    {
+      "emailHash": "f7c216f834bcfa2b94a57b5c16de47f699ef9e83ffec341be86ce9dea6dc6f41",
+      "sentAt": "2026-12-24T15:45:12.052Z",
+      "domain": "gonvc.com"
+    },
+    {
+      "emailHash": "abe4e2febeef05b60fcc17fff184295d1a37e9473779526734cf2c3c4a554299",
+      "sentAt": "2026-12-24T15:46:37.523Z",
+      "domain": "whvetclinic.com"
+    },
+    {
+      "emailHash": "954cad3dc1201547a480f2461144c693b58a94dd41391bcd9641a6629b4dc50e",
+      "sentAt": "2026-12-24T15:47:36.733Z",
+      "domain": "whvma.com"
+    },
+    {
+      "emailHash": "526cccf9cced0adcb2ef245eb5566e460638fe1c3ad228b3344110c1a7adcaed",
+      "sentAt": "2026-12-24T15:48:32.526Z",
+      "domain": "cphvets.com"
+    },
+    {
+      "emailHash": "fc6c09d320277fa91d05e0409d869bdc174f69c5c35a7da82aebca26a1d43a8d",
+      "sentAt": "2026-12-24T15:49:57.672Z",
+      "domain": "parkhillvet.com"
+    },
+    {
+      "emailHash": "727bc282ff8d11a1ab9e925440cafea4b1196c301a568d68f8c5908e4980f8e8",
+      "sentAt": "2026-12-24T15:51:26.592Z",
+      "domain": "aspencommonsvet.com"
+    },
+    {
+      "emailHash": "2f3558b00d183487a99db26e0248b1bd9a0eb64aadd78fad92dea37c9763f59e",
+      "sentAt": "2026-12-24T15:52:50.598Z",
+      "domain": "greenmtnanimalhospital.com"
+    },
+    {
+      "emailHash": "15ee6ee9c057e5d5a638497fa8804a3788166051fc4657005cb8325719e4bd1f",
+      "sentAt": "2026-12-24T15:54:04.049Z",
+      "domain": "careanimal.com"
+    },
+    {
+      "emailHash": "05574cf7200b53392c988f20d4a93127311ded2a00fcc40ef285f7b69874695b",
+      "sentAt": "2026-12-24T15:55:10.813Z",
+      "domain": "southgoldenpethospital.com"
+    },
+    {
+      "emailHash": "0f9060095a9def478e096f8303b47ad267ebb25e20e9ff43b5524dbdbb90d725",
+      "sentAt": "2026-12-24T15:56:26.487Z",
+      "domain": "cityvet.com"
+    },
+    {
+      "emailHash": "a9500bf1f904793642cfe7684a7963b9a5b568572bbf061b70a70865a36fafd1",
+      "sentAt": "2026-12-24T15:57:23.469Z",
+      "domain": "greenwoodvillagevets.com"
+    },
+    {
+      "emailHash": "9069626356bbf6459f851dbbcb2d073ef2c055918a29514136933d7cdaddff40",
+      "sentAt": "2026-12-24T15:58:40.508Z",
+      "domain": "gvrpets.com"
+    },
+    {
+      "emailHash": "60e73afcd2e7ab1bf80318afff55c994c9851ad465519d0586d8364f6bffa217",
+      "sentAt": "2026-12-24T15:59:57.640Z",
+      "domain": "thrivevet.com"
+    },
+    {
+      "emailHash": "f269dd827e203302dff1a462451bca5462e235243646b9a8dc34715d93bdf0d2",
+      "sentAt": "2026-12-24T16:00:56.484Z",
+      "domain": "swvet.com"
+    },
+    {
+      "emailHash": "b5d8909df15149dc8751fe63f4bbfa9f15eee458b08bced779f95c4ad64b2831",
+      "sentAt": "2026-12-24T16:02:15.696Z",
+      "domain": "petpalaceusa.net"
+    },
+    {
+      "emailHash": "813af7c07bc4fc93b18fe708d5b17608cf280470113ea03fe22cfd914015b572",
+      "sentAt": "2026-12-24T16:03:39.764Z",
+      "domain": "altosveterinaryclinic.com"
+    },
+    {
+      "emailHash": "10f1c58b64ad3937d3f844d60b543bdb5d62dcff48def66d505f88eb943236a4",
+      "sentAt": "2026-12-24T16:05:07.011Z",
+      "domain": "splootvets.com"
+    },
+    {
+      "emailHash": "46204d9acf97d57eb1c46e54004f6cf0629fb3db2572c76db433d4118b7655d6",
+      "sentAt": "2026-12-24T16:06:36.492Z",
+      "domain": "veterinaryemergencygroup.com"
+    },
+    {
+      "emailHash": "efa5f4e1a6e318161c218984927bd20ac20165e1904c956cac8cbb82e86f748c",
+      "sentAt": "2026-12-24T16:07:50.364Z",
+      "domain": "brentwoodah.com"
     }
   ]
 }
