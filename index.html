@@ -1,11 +1,11 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Run a self-serve, AI-powered website performance and conversion scan. Get clear findings and software-generated recommendations.">
   <meta name="theme-color" content="#090d16">
-  <title>Keller Web Advisory — AI Website Performance Scanner</title>
+  <title>Keller Web Advisory â€” AI Website Performance Scanner</title>
   <style>
     :root {
       color-scheme: dark;
@@ -209,7 +209,7 @@
     .trust-label { margin: 0 0 15px; color: var(--subtle); font-size: 10px; font-weight: 700; letter-spacing: .15em; text-align: center; text-transform: uppercase; }
     .trust-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; }
     .trust-items span { color: #a5afbf; font-size: 12px; font-weight: 650; letter-spacing: .01em; }
-    .trust-items span::before { margin-right: 8px; color: #77849a; content: "◆"; font-size: 8px; vertical-align: 2px; }
+    .trust-items span::before { margin-right: 8px; color: #77849a; content: "â—†"; font-size: 8px; vertical-align: 2px; }
 
     .comparison { position: relative; overflow: hidden; min-height: 300px; padding: 26px; }
     .compare-scene { position: relative; min-height: 224px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(9,13,22,.72); }
@@ -277,7 +277,7 @@
     .price-description { min-height: 59px; color: var(--muted); font-size: 12px; }
     .feature-list { flex: 1; margin: 8px 0 23px; padding: 0; list-style: none; }
     .feature-list li { position: relative; margin: 10px 0; padding-left: 19px; color: #c6cfdd; font-size: 12px; }
-    .feature-list li::before { position: absolute; left: 0; color: var(--green); content: "✓"; font-weight: 800; }
+    .feature-list li::before { position: absolute; left: 0; color: var(--green); content: "âœ“"; font-weight: 800; }
     .price-card .button { width: 100%; }
     .pricing-note { margin: 21px 0 0; color: var(--subtle); font-size: 11px; text-align: center; }
     .order-form:not(.visually-hidden) { display: grid; max-width: 760px; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; margin: 26px auto 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--glass); }
@@ -404,7 +404,7 @@
         <a href="#agents">The system</a>
         <a href="#compare">Comparison</a>
         <a href="#pricing">Pricing</a>
-        <a class="button" href="#scanner">Run Free Diagnostic <span aria-hidden="true">↗</span></a>
+        <a class="button" href="#scanner">Run Free Diagnostic <span aria-hidden="true">â†—</span></a>
       </nav>
     </div>
   </header>
@@ -417,7 +417,7 @@
           <h1>Find what slows your site down.<br><span>Know what to fix next.</span></h1>
           <p class="hero-lead">A self-serve website scanner that turns public-page performance and conversion signals into clear, software-generated findings. No consulting engagement or manual review required.</p>
           <div class="hero-cta-row">
-            <a class="button" href="#scanner">Run Free Diagnostic <span aria-hidden="true">→</span></a>
+            <a class="button" href="#scanner">Run Free Diagnostic <span aria-hidden="true">â†’</span></a>
             <a class="button secondary" href="#agents">Explore the 8-agent system</a>
           </div>
         </div>
@@ -430,7 +430,7 @@
           <form class="scanner-form" id="scanner-form">
             <label class="visually-hidden" for="scan-url">Website URL to scan</label>
             <input id="scan-url" name="website" type="url" inputmode="url" placeholder="https://yourwebsite.com" autocomplete="url" required>
-            <button class="button" type="submit" id="scan-button">Scan Website <span aria-hidden="true">→</span></button>
+            <button class="button" type="submit" id="scan-button">Scan Website <span aria-hidden="true">â†’</span></button>
           </form>
           <p class="scan-status" id="scan-status" role="status" aria-live="polite">Enter a public HTTPS URL to preview the diagnostic experience.</p>
           <div class="scan-progress" id="scan-progress" aria-hidden="true"><span id="scan-progress-bar"></span></div>
@@ -440,13 +440,13 @@
               <span class="sample-tag">ILLUSTRATIVE SAMPLE</span>
             </div>
             <div class="vitals">
-              <div class="vital"><span class="vital-label">Largest Contentful Paint</span><strong class="vital-value">4.2s</strong><span class="vital-note">Sample finding · needs review</span></div>
-              <div class="vital"><span class="vital-label">Cumulative Layout Shift</span><strong class="vital-value">0.18</strong><span class="vital-note">Sample finding · needs review</span></div>
+              <div class="vital"><span class="vital-label">Largest Contentful Paint</span><strong class="vital-value">4.2s</strong><span class="vital-note">Sample finding Â· needs review</span></div>
+              <div class="vital"><span class="vital-label">Cumulative Layout Shift</span><strong class="vital-value">0.18</strong><span class="vital-note">Sample finding Â· needs review</span></div>
               <div class="vital"><span class="vital-label">Conversion friction</span><strong class="vital-value">3 signals</strong><span class="vital-note">Sample opportunities</span></div>
             </div>
             <div class="result-foot">
               <span>This demo does not fetch or measure the entered site. Values are illustrative, not audit results.</span>
-              <a class="button" href="#pricing">Unlock a full report <span aria-hidden="true">→</span></a>
+              <a class="button" href="#pricing">Unlock a full report <span aria-hidden="true">â†’</span></a>
             </div>
           </div>
           <p class="hero-footnote">The free interactive demo is simulated. Paid scans analyze available public-page data and identify unavailable measurements in the report.</p>
@@ -534,8 +534,8 @@
             <span class="roi-kicker">Illustrative monthly revenue opportunity</span>
             <output class="roi-number" id="roi-total" aria-live="polite">$25,000</output>
             <p class="roi-sub">A planning estimate of potential impact if site friction affects a small share of visitors. It is not measured revenue loss or a forecast.</p>
-            <a class="button" href="#pricing">Run your website scan <span aria-hidden="true">→</span></a>
-            <p class="assumption">Model assumption: 0.1 percentage-point visitor-to-client conversion friction × average client value. Actual conversion rates and outcomes vary.</p>
+            <a class="button" href="#pricing">Run your website scan <span aria-hidden="true">â†’</span></a>
+            <p class="assumption">Model assumption: 0.1 percentage-point visitor-to-client conversion friction Ã— average client value. Actual conversion rates and outcomes vary.</p>
           </div>
         </div>
       </div>
@@ -603,7 +603,7 @@
               <li>Available speed and SEO measurements</li>
               <li>Prioritized opportunities</li>
             </ul>
-            <button class="button secondary" type="button" data-tier="69">Choose Diagnostic <span aria-hidden="true">→</span></button>
+            <button class="button secondary" type="button" data-tier="69">Choose Diagnostic <span aria-hidden="true">â†’</span></button>
           </article>
           <article class="price-card popular surface">
             <span class="popular-label">Most Popular</span>
@@ -616,7 +616,7 @@
               <li>Three nominated competitor websites</li>
               <li>Evidence-linked opportunities and priorities</li>
             </ul>
-            <button class="button" type="button" data-tier="199">Choose Full Blueprint <span aria-hidden="true">→</span></button>
+            <button class="button" type="button" data-tier="199">Choose Full Blueprint <span aria-hidden="true">â†’</span></button>
           </article>
           <article class="price-card surface">
             <span class="price-kind">Implementation kit</span>
@@ -628,7 +628,7 @@
               <li>Schema.org JSON-LD suggestions</li>
               <li>Homepage headline alternatives</li>
             </ul>
-            <button class="button secondary" type="button" data-tier="449">Choose Auto-Fix Kit <span aria-hidden="true">→</span></button>
+            <button class="button secondary" type="button" data-tier="449">Choose Auto-Fix Kit <span aria-hidden="true">â†’</span></button>
           </article>
         </div>
         <p class="pricing-note">Checkout is securely processed by Paddle. Payment details are handled by the payment provider.</p>
@@ -662,10 +662,10 @@
           <a href="#privacy" data-dialog-open="privacy">Privacy Policy</a>
           <a href="#terms" data-dialog-open="terms">Terms of Service</a>
           <a href="#refund-policy" data-dialog-open="refund-policy">Refund Policy</a>
-          <a href="mailto:ryan.keller.audit@gmail.com">Contact</a>
+          <a href="mailto:support@kelleraudit.software">Contact</a>
         </nav>
       </div>
-      <div class="footer-bottom"><span>© <span id="year"></span> Keller Web Advisory</span><span>One-time payments · No recurring subscription</span></div>
+      <div class="footer-bottom"><span>Â© <span id="year"></span> Keller Web Advisory</span><span>One-time payments Â· No recurring subscription</span></div>
     </div>
   </footer>
 
@@ -673,7 +673,7 @@
     <div class="dialog-inner">
       <div class="dialog-head">
         <div><span class="eyebrow" id="checkout-eyebrow">Secure Paddle checkout</span><h2 id="priority-title">Complete Your Checkout</h2></div>
-        <button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">×</button>
+        <button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">Ã—</button>
       </div>
       <p class="dialog-copy" id="checkout-copy">Enter your business and website details for your selected self-serve scan.</p>
       <form class="request-fields" id="order-form">
@@ -681,9 +681,9 @@
         <div class="request-field"><label for="website-url">Website URL</label><input id="website-url" name="website" type="url" placeholder="https://example.com" required></div>
         <div class="request-field"><label for="customer-email">Email</label><input id="customer-email" name="email" type="email" autocomplete="email" required></div>
         <div class="request-field"><label for="priority-tier">Selected tier</label><select id="priority-tier" name="tier" required>
-          <option value="69">Website Speed &amp; Conversion Diagnostic — $69</option>
-          <option value="199">Full Conversion &amp; Competitor Blueprint — $199</option>
-          <option value="449">8-Agent Auto-Fix Ready-to-Deploy Kit — $449</option>
+          <option value="69">Website Speed &amp; Conversion Diagnostic â€” $69</option>
+          <option value="199">Full Conversion &amp; Competitor Blueprint â€” $199</option>
+          <option value="449">8-Agent Auto-Fix Ready-to-Deploy Kit â€” $449</option>
         </select></div>
         <fieldset id="competitor-fields" hidden>
           <legend>Competitor websites for the $199 Full Blueprint</legend>
@@ -691,7 +691,7 @@
           <div class="request-field"><label for="competitor-two">Competitor website 2</label><input id="competitor-two" name="competitor_2" type="url" placeholder="https://competitor-two.com"></div>
           <div class="request-field"><label for="competitor-three">Competitor website 3</label><input id="competitor-three" name="competitor_3" type="url" placeholder="https://competitor-three.com"></div>
         </fieldset>
-        <button class="button" type="submit" id="checkout-submit">Continue to Paddle checkout <span aria-hidden="true">→</span></button>
+        <button class="button" type="submit" id="checkout-submit">Continue to Paddle checkout <span aria-hidden="true">â†’</span></button>
         <p class="form-confirmation" id="checkout-status" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -699,16 +699,16 @@
 
   <dialog class="legal-dialog" id="privacy" aria-labelledby="privacy-title">
     <div class="dialog-inner">
-      <div class="dialog-head"><h2 id="privacy-title">Privacy Policy</h2><button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">×</button></div>
+      <div class="dialog-head"><h2 id="privacy-title">Privacy Policy</h2><button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">Ã—</button></div>
       <p>We use the company name, submitted website, nominated competitor URLs, order details, and contact email to run and deliver scans, prevent duplicate delivery, honor opt-outs, and address billing or privacy inquiries. Customer contact information is not sold or rented.</p>
       <p>Public page content and scan evidence may be processed by AI and performance-analysis providers to generate results. Payment data is handled by Paddle. Email is delivered through the configured email provider. Telegram is used for operational alerts and is not sent customer email addresses.</p>
-      <p>Operational records are retained only as needed to deliver scan results, maintain suppression records, and meet legal obligations. You may request access, correction, or deletion where applicable by contacting <a href="mailto:ryan.keller.audit@gmail.com">ryan.keller.audit@gmail.com</a>. Suppression records may be retained to honor opt-out requests.</p>
-      <address class="address">Keller Web Advisory · 350 Fifth Ave, New York, NY 10118</address>
+      <p>Operational records are retained only as needed to deliver scan results, maintain suppression records, and meet legal obligations. You may request access, correction, or deletion where applicable by contacting <a href="mailto:support@kelleraudit.software">support@kelleraudit.software</a>. Suppression records may be retained to honor opt-out requests.</p>
+      <address class="address">Keller Web Advisory Â· 350 Fifth Ave, New York, NY 10118</address>
     </div>
   </dialog>
   <dialog class="legal-dialog" id="terms" aria-labelledby="terms-title">
     <div class="dialog-inner">
-      <div class="dialog-head"><h2 id="terms-title">Terms of Service</h2><button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">×</button></div>
+      <div class="dialog-head"><h2 id="terms-title">Terms of Service</h2><button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">Ã—</button></div>
       <ul>
         <li>Prices are one-time fees: $69 Diagnostic, $199 Full Blueprint, and $449 Auto-Fix Kit.</li>
         <li>You must be authorized to request analysis of each submitted website and competitor URL.</li>
@@ -718,14 +718,14 @@
         <li>Payment is processed by Paddle, subject to its checkout terms. The 7-day refund policy below applies.</li>
         <li>The product is self-serve software. Each scan and report is produced automatically by software.</li>
       </ul>
-      <p>Questions about these terms: <a href="mailto:ryan.keller.audit@gmail.com">ryan.keller.audit@gmail.com</a>.</p>
+      <p>Questions about these terms: <a href="mailto:support@kelleraudit.software">support@kelleraudit.software</a>.</p>
     </div>
   </dialog>
   <dialog class="legal-dialog" id="refund-policy" aria-labelledby="refund-title">
     <div class="dialog-inner">
-      <div class="dialog-head"><h2 id="refund-title">7-Day Refund Policy</h2><button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">×</button></div>
-      <p>You may request a full refund within 7 calendar days of purchase by emailing <a href="mailto:ryan.keller.audit@gmail.com?subject=Refund%20request">ryan.keller.audit@gmail.com</a> with your order details. Eligible refunds are processed through the original payment method or Paddle. This policy does not limit rights that cannot be waived under applicable law.</p>
-      <address class="address">Keller Web Advisory · 350 Fifth Ave, New York, NY 10118</address>
+      <div class="dialog-head"><h2 id="refund-title">7-Day Refund Policy</h2><button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">Ã—</button></div>
+      <p>You may request a full refund within 7 calendar days of purchase by emailing <a href="mailto:support@kelleraudit.software?subject=Refund%20request">support@kelleraudit.software</a> with your order details. Eligible refunds are processed through the original payment method or Paddle. This policy does not limit rights that cannot be waived under applicable law.</p>
+      <address class="address">Keller Web Advisory Â· 350 Fifth Ave, New York, NY 10118</address>
     </div>
   </dialog>
 
@@ -819,8 +819,8 @@
           ? 'Your business details will be attached securely to your Paddle transaction. Checkout is a one-time purchase of self-serve software.'
           : 'Paddle checkout is not fully configured for this scan. Submit your details to prepare a checkout-support email. This is a self-serve software purchase, not a consulting service.';
         document.getElementById('checkout-submit').innerHTML = configured
-          ? 'Continue to Paddle checkout <span aria-hidden="true">→</span>'
-          : 'Prepare checkout request <span aria-hidden="true">→</span>';
+          ? 'Continue to Paddle checkout <span aria-hidden="true">â†’</span>'
+          : 'Prepare checkout request <span aria-hidden="true">â†’</span>';
       }
 
       function setCheckoutRequest(tier) {
@@ -844,9 +844,9 @@
 
       function prepareCheckoutRequest({ company, website, email, tier, competitors }) {
         const tierTitles = {
-          '69': 'Website Speed & Conversion Diagnostic — $69',
-          '199': 'Full Conversion & Competitor Blueprint — $199',
-          '449': '8-Agent Auto-Fix Ready-to-Deploy Kit — $449',
+          '69': 'Website Speed & Conversion Diagnostic â€” $69',
+          '199': 'Full Conversion & Competitor Blueprint â€” $199',
+          '449': '8-Agent Auto-Fix Ready-to-Deploy Kit â€” $449',
         };
         const body = [
           'Business: ' + company,
@@ -856,7 +856,7 @@
           ...competitors.map((url, index) => `Competitor ${index + 1}: ${url}`),
         ].join('\n');
         status.textContent = 'Your email app is opening with the request. Send the prepared email to complete it.';
-        window.location.href = `mailto:ryan.keller.audit@gmail.com?subject=${encodeURIComponent('Priority Paddle checkout request')}&body=${encodeURIComponent(body)}`;
+        window.location.href = `mailto:support@kelleraudit.software?subject=${encodeURIComponent('Priority Paddle checkout request')}&body=${encodeURIComponent(body)}`;
       }
 
       async function continueToCheckout(event) {
@@ -939,14 +939,14 @@
       const progressBar = document.getElementById('scan-progress-bar');
       const scanResult = document.getElementById('scan-result');
       const scanAgents = [
-        'Scout mapping public pages…',
-        'Technical Inspector checking performance signals…',
-        'Conversion Psychologist reviewing user-flow patterns…',
-        'Competitor Spy preparing comparison inputs…',
-        'Report Architect organizing findings…',
-        'Delivery Closer preparing report structure…',
-        'QA Director checking output requirements…',
-        'Auto-Fix Engineer preparing suggested next steps…',
+        'Scout mapping public pagesâ€¦',
+        'Technical Inspector checking performance signalsâ€¦',
+        'Conversion Psychologist reviewing user-flow patternsâ€¦',
+        'Competitor Spy preparing comparison inputsâ€¦',
+        'Report Architect organizing findingsâ€¦',
+        'Delivery Closer preparing report structureâ€¦',
+        'QA Director checking output requirementsâ€¦',
+        'Auto-Fix Engineer preparing suggested next stepsâ€¦',
       ];
       let scanTimer;
       scannerForm.addEventListener('submit', (event) => {
@@ -970,7 +970,7 @@
         scanResult.classList.remove('is-visible');
         progressBar.style.width = '0%';
         scanButton.disabled = true;
-        scanButton.textContent = 'Scanning…';
+        scanButton.textContent = 'Scanningâ€¦';
         let currentStep = 0;
         scanStatus.textContent = scanAgents[currentStep];
         scanTimer = window.setInterval(() => {
@@ -982,8 +982,8 @@
           }
           window.clearInterval(scanTimer);
           scanButton.disabled = false;
-          scanButton.innerHTML = 'Scan Website <span aria-hidden="true">→</span>';
-          document.getElementById('result-domain').textContent = ` · ${url.hostname}`;
+          scanButton.innerHTML = 'Scan Website <span aria-hidden="true">â†’</span>';
+          document.getElementById('result-domain').textContent = ` Â· ${url.hostname}`;
           scanStatus.textContent = 'Demo sequence complete. The preview below is illustrative only.';
           scanResult.classList.add('is-visible');
         }, 375);
@@ -1059,3 +1059,4 @@
   </script>
 </body>
 </html>
+
