@@ -53,7 +53,8 @@ function validateTargetRecord(record, label) {
 }
 
 async function readManifest(filePath) {
-  const parsed = JSON.parse(await readFile(filePath, 'utf8'));
+  const contents = (await readFile(filePath, 'utf8')).replace(/^\uFEFF/, '');
+  const parsed = JSON.parse(contents);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.version !== 1) {
     throw new TypeError('authorized-targets.json must be a version 1 object.');
   }

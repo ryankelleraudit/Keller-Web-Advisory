@@ -1,22 +1,96 @@
-﻿[
-  { "domain": "hackerone.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "bugcrowd.com", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "intigriti.com", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "immunefi.com", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "mozilla.org", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "gitlab.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "shopify.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "cloudflare.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "vercel.com", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "netlify.com", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "digitalocean.com", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "heroku.com", "allows_automated_scanning": true, "scope_source": "vdp" },
-  { "domain": "stripe.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "twilio.com", "allows_automated_scanning": true, "scope_source": "bugcrowd" },
-  { "domain": "dropbox.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "slack.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "zoom.us", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "github.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
-  { "domain": "atlassian.com", "allows_automated_scanning": true, "scope_source": "bugcrowd" },
-  { "domain": "coinbase.com", "allows_automated_scanning": true, "scope_source": "hackerone" }
-]
+{
+  "version": 1,
+  "targets": [
+    {
+      "domain": "kelleraudit.software",
+      "allows_automated_scanning": true,
+      "authorization_evidence": "Owner-authorized self-audit confirmed by the site owner in this session on 2026-12-26."
+    },
+    {
+      "domain": "hackerone.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "bugcrowd.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "intigriti.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "immunefi.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "mozilla.org",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "gitlab.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "shopify.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "cloudflare.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "vercel.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "netlify.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "digitalocean.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "heroku.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "stripe.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "twilio.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "dropbox.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "slack.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "zoom.us",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "github.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "atlassian.com",
+      "allows_automated_scanning": false
+    },
+    {
+      "domain": "coinbase.com",
+      "allows_automated_scanning": false
+    }
+  ],
+  "feeds": [],
+  "hackerone_scope_feed": {
+    "url": "https://raw.githubusercontent.com/arkadiyt/bounty-targets-data/main/data/hackerone_data.json",
+    "enabled": true,
+    "requires_explicit_target_authorization": true
+  }
+}

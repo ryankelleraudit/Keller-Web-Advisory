@@ -381,6 +381,29 @@ test('HackerOne bounty scope only admits explicitly authorized matching targets'
   }
 });
 
+test('recon manifest parsing accepts a UTF-8 BOM without weakening authorization checks', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-manifest-bom-'));
+  const manifestPath = path.join(directory, 'authorized-targets.json');
+  await writeFile(manifestPath, `\uFEFF${JSON.stringify({
+    version: 1,
+    targets: [{
+      domain: 'kelleraudit.software',
+      allows_automated_scanning: true,
+      authorization_evidence: 'Owner-authorized self-audit confirmed in this session.',
+    }],
+    feeds: [],
+  })}`);
+  try {
+    const targets = await loadAuthorizedTargets({
+      manifestPath,
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+    });
+    assert.deepEqual(targets.map(({ domain }) => domain), ['kelleraudit.software']);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('recon swarm caps each run at 35 unique authorized domains', async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-swarm-limit-'));
   const manifestPath = path.join(directory, 'authorized-targets.json');
