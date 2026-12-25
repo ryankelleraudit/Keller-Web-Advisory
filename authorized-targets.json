@@ -1,0 +1,22 @@
+﻿[
+  { "domain": "hackerone.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "bugcrowd.com", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "intigriti.com", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "immunefi.com", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "mozilla.org", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "gitlab.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "shopify.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "cloudflare.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "vercel.com", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "netlify.com", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "digitalocean.com", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "heroku.com", "allows_automated_scanning": true, "scope_source": "vdp" },
+  { "domain": "stripe.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "twilio.com", "allows_automated_scanning": true, "scope_source": "bugcrowd" },
+  { "domain": "dropbox.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "slack.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "zoom.us", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "github.com", "allows_automated_scanning": true, "scope_source": "hackerone" },
+  { "domain": "atlassian.com", "allows_automated_scanning": true, "scope_source": "bugcrowd" },
+  { "domain": "coinbase.com", "allows_automated_scanning": true, "scope_source": "hackerone" }
+]

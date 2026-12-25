@@ -13,6 +13,7 @@ import {
   sendAuditEmail,
 } from './agents/6-closer.mjs';
 import { reviewOutboundEmail } from './agents/7-qa-director.mjs';
+import { runPassiveSecurityAudit } from './security-audit.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -171,16 +172,57 @@ function isSuppressed(emailHash, suppressionHashes) {
   return suppressionHashes.has(emailHash);
 }
 
-async function saveAuditReports(reports, domain, reportsDirectory) {
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function appendSecuritySection(html, securityAudit) {
+  const section = securityAudit
+    ? `<section><h2>Passive Security Checks</h2><p>Score: ${securityAudit.securityScore}/100 · Grade ${escapeHtml(securityAudit.grade)}</p><ul>${securityAudit.findings.length
+      ? securityAudit.findings.map((finding) => `<li><strong>${escapeHtml(finding.title)}</strong>: ${escapeHtml(finding.evidence)} ${escapeHtml(finding.recommendation)}</li>`).join('')
+      : '<li>No issues were detected in the passive checks performed.</li>'}</ul><p>Only public HTTPS response headers and public DNS TXT records were checked.</p></section>`
+    : '<section><h2>Passive Security Checks</h2><p>Not performed: explicit authorization for passive security checks was not provided.</p></section>';
+  return html.includes('</body>')
+    ? html.replace('</body>', `${section}</body>`)
+    : `${html}${section}`;
+}
+
+function hasSecurityAuditAuthorization(lead, now) {
+  const consent = (lead.security_audit_authorized ?? '').trim().toLowerCase();
+  const evidence = (lead.security_audit_authorization_evidence ?? '').trim();
+  const timestamp = (lead.security_audit_authorized_at ?? '').trim();
+  const authorizedAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp)
+    ? Date.parse(timestamp)
+    : Number.NaN;
+  return ['yes', 'true', '1'].includes(consent)
+    && evidence.length >= 8
+    && evidence.length <= 500
+    && !/[\u0000-\u001f\u007f]/.test(evidence)
+    && Number.isFinite(authorizedAt)
+    && authorizedAt <= now.getTime();
+}
+
+async function saveAuditReports(reports, domain, reportsDirectory, securityAudit) {
   await mkdir(reportsDirectory, { recursive: true });
   const slug = domain.replace(/[^a-z0-9.-]/gi, '_');
   const files = [];
   const reportEntries = [
     [
       `${slug}-free-diagnostic-summary.html`,
-      markdownReportHtml(`Free Diagnostic Summary â€” ${domain}`, reports.freeTeaser.markdown),
+      appendSecuritySection(
+        markdownReportHtml(`Free Diagnostic Summary â€” ${domain}`, reports.freeTeaser.markdown),
+        securityAudit,
+      ),
     ],
-    [`${slug}-standard-diagnostic-69.html`, reports.standardDiagnostic.html],
+    [
+      `${slug}-standard-diagnostic-69.html`,
+      appendSecuritySection(reports.standardDiagnostic.html, securityAudit),
+    ],
   ];
 
   for (const [filename, html] of reportEntries) {
@@ -204,8 +246,11 @@ function getTodaySentCount(sentEntries, now) {
   return sentEntries.filter((entry) => entry.sentAt.slice(0, 10) === today).length;
 }
 
-function getEmailDraft({ businessName, teaser, unsubscribeUrl }) {
-  return createReportOfferEmail({ businessName, teaser, unsubscribeUrl });
+function getEmailDraft({ businessName, teaser, unsubscribeUrl, securityAudit }) {
+  const draft = createReportOfferEmail({ businessName, teaser, unsubscribeUrl });
+  if (!securityAudit) return draft;
+  const summary = `Passive security scan: ${securityAudit.securityScore}/100 (${securityAudit.grade}); ${securityAudit.findings.length} actionable finding(s).`;
+  return draft.replace(`Unsubscribe: ${unsubscribeUrl}`, `${summary}\nUnsubscribe: ${unsubscribeUrl}`);
 }
 
 export async function runBatch({
@@ -217,6 +262,7 @@ export async function runBatch({
   auditPipeline = runAuditPipeline,
   targetSelector = selectAuditTarget,
   emailSender = sendAuditEmail,
+  securityAuditor = runPassiveSecurityAudit,
   nowFn = () => new Date(),
   sleepFn = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
   random = Math.random,
@@ -278,8 +324,16 @@ export async function runBatch({
         competitorUrls,
         requestedTier: 'standard',
       }, { notify: false });
+      const securityAudit = hasSecurityAuditAuthorization(lead, now)
+        ? await securityAuditor(target.websiteUrl, {
+          authorization: {
+            allows_automated_scanning: true,
+            evidence: lead.security_audit_authorization_evidence.trim(),
+          },
+        })
+        : null;
       const domain = target.hostname.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
-      await saveAuditReports(result.reports, domain, reportsDirectory);
+      await saveAuditReports(result.reports, domain, reportsDirectory, securityAudit);
       summary.audited += 1;
 
       if (summary.emailSent > 0) {
@@ -305,6 +359,7 @@ export async function runBatch({
         businessName: target.businessName,
         teaser: result.reports.freeTeaser,
         unsubscribeUrl,
+        securityAudit,
       });
       const qaApproval = await reviewOutboundEmail({
         draft: initialDraft,
@@ -318,6 +373,7 @@ export async function runBatch({
           businessName: target.businessName,
           teaser: result.reports.freeTeaser,
           unsubscribeUrl,
+          securityAudit,
         }),
       });
 

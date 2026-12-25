@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createUnsubscribeHeaders, createUnsubscribeUrl, createEmailStateHash, sendAuditEmail, sendTelegramSummary } from './agents/6-closer.mjs';
 import { reviewOutboundEmail } from './agents/7-qa-director.mjs';
 import { runAuditPipeline } from './agents/run-audit.mjs';
+import { runPassiveSecurityAudit } from './security-audit.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY_BYTES = 1_000_000;
@@ -163,6 +164,8 @@ function getCustomerOrderDetails(payload) {
     companyName,
     websiteUrl,
     email,
+    securityAuditAuthorized: customData.security_audit_authorized === true
+      && customData.security_audit_authorization === 'owner_or_authorized_operator',
     tier,
     competitorUrls,
     orderId: String(data.id || ''),
@@ -304,19 +307,23 @@ async function handleUnsubscribe(request, response, url) {
   jsonResponse(response, 200, { status: 'unsubscribed' });
 }
 
-function reportDeliveryEmail({ businessName, tier, inspection, unsubscribeUrl }) {
+function reportDeliveryEmail({ businessName, tier, inspection, unsubscribeUrl, securityAudit }) {
   const finding = inspection.findings[0];
   const findingLine = finding
     ? `Verified finding: ${finding.title} — ${finding.evidence}`
     : inspection.pageUnavailable
       ? 'The website could not be retrieved; no page-level errors are claimed.'
       : 'No critical technical errors were verified in the inspected page.';
+  const securitySummary = securityAudit
+    ? `Passive security scan: ${securityAudit.securityScore}/100 (${securityAudit.grade}); ${securityAudit.findings.length} actionable finding(s).`
+    : 'Passive security checks were not run because explicit authorization was not provided.';
   return [
     `Subject: Your $${tier.price} website report is ready — ${businessName}`,
     '',
     `Hello ${businessName},`,
     `Your ${tier.title} report is attached.`,
     findingLine,
+    securitySummary,
     'Review suggested code in a staging environment before deployment.',
     '',
     'Keller Web Advisory',
@@ -325,8 +332,31 @@ function reportDeliveryEmail({ businessName, tier, inspection, unsubscribeUrl })
   ].join('\n');
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function appendSecuritySection(html, securityAudit) {
+  const findings = securityAudit?.findings ?? [];
+  const content = securityAudit
+    ? `<p>Score: ${securityAudit.securityScore}/100 · Grade ${escapeHtml(securityAudit.grade)}</p>${findings.length
+      ? `<ul>${findings.map((finding) => `<li><strong>${escapeHtml(finding.title)}</strong>: ${escapeHtml(finding.evidence)} ${escapeHtml(finding.recommendation)}</li>`).join('')}</ul>`
+      : '<p>No issues were detected in the passive checks performed.</p>'}`
+    : '<p>Not performed: explicit authorization for passive security checks was not provided at checkout.</p>';
+  const section = `<section><h2>Passive Security Checks</h2>${content}<p>Checks cover only public HTTPS response headers and public DNS TXT records; no active exploitation or private resources were accessed.</p></section>`;
+  return html.includes('</body>')
+    ? html.replace('</body>', `${section}</body>`)
+    : `${html}${section}`;
+}
+
 async function deliverPaidOrder(payload, {
   runPipeline = runAuditPipeline,
+  securityAuditor = runPassiveSecurityAudit,
   emailSender = sendAuditEmail,
   telegramNotifier = sendTelegramSummary,
   statePath = path.join(getStateDirectory(), 'order-delivery-state.json'),
@@ -341,6 +371,7 @@ async function deliverPaidOrder(payload, {
     email,
     tier,
     competitorUrls,
+    securityAuditAuthorized,
   } = getCustomerOrderDetails(payload);
   if (!orderId) throw new Error('Order is missing a stable order identifier.');
   const suppression = await readSuppressionHashes();
@@ -358,6 +389,14 @@ async function deliverPaidOrder(payload, {
   if (claimStatus !== 'claimed') return { status: claimStatus, orderId };
 
   try {
+    const securityAudit = securityAuditAuthorized
+      ? await securityAuditor(websiteUrl, {
+        authorization: {
+          allows_automated_scanning: true,
+          evidence: 'Customer confirmed control of or authorization for this asset in Paddle checkout.',
+        },
+      })
+      : null;
     const result = await runPipeline({
       businessName: companyName,
       websiteUrl,
@@ -368,6 +407,7 @@ async function deliverPaidOrder(payload, {
     if (!report?.html || result.reportQA?.approved !== true) {
       throw new Error('Paid report generation or report quality review failed.');
     }
+    const reportHtml = appendSecuritySection(report.html, securityAudit);
 
     const unsubscribeUrl = createUnsubscribeUrl(email);
     const headers = createUnsubscribeHeaders(unsubscribeUrl);
@@ -376,6 +416,7 @@ async function deliverPaidOrder(payload, {
       tier,
       inspection: result.inspection,
       unsubscribeUrl,
+      securityAudit,
     });
     const qaApproval = await reviewOutboundEmail({
       draft,
@@ -390,6 +431,7 @@ async function deliverPaidOrder(payload, {
         tier,
         inspection: result.inspection,
         unsubscribeUrl,
+        securityAudit,
       }),
     });
     const suppressionAtSend = await readSuppressionHashes();
@@ -417,7 +459,7 @@ async function deliverPaidOrder(payload, {
       qaApproval,
       attachments: [{
         filename: `website-audit-${tier.price}.html`,
-        content: report.html,
+        content: reportHtml,
         contentType: 'text/html; charset=utf-8',
       }],
     });

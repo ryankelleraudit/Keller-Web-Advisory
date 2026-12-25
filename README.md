@@ -14,6 +14,16 @@ The order server requires `PADDLE_WEBHOOK_SECRET`, `PADDLE_CLIENT_TOKEN`, and th
 
 The webhook verifies Paddle's `Paddle-Signature` header and fulfills only completed transactions with a configured price ID and required customer-supplied data. The audit, report QA, suppression, unsubscribe, and Telegram notification flows remain in place. The $449 code kit contains suggestions for review; it does not deploy changes.
 
+## Authorized passive security audits
+
+`security-audit.mjs` checks only public HTTPS response headers and public DNS TXT/SPF records. It refuses to run without an explicit `allows_automated_scanning: true` authorization object and evidence. Paid checkout asks the customer to confirm control of or authorization for the submitted website; opt-in batch rows require the separate `security_audit_authorized`, `security_audit_authorized_at`, and `security_audit_authorization_evidence` columns. Email consent alone does not authorize a security audit. Reports include the passive results or state that no security scan was performed. No `/.env` or other secret-file probes are made.
+
+`authorized-targets.json` is an empty-by-default allowlist. Populate `targets` only with exact hostnames whose owners have explicitly authorized automated scanning, and include verifiable authorization evidence. `sample_records` contains a non-routable placeholder and is never scanned. Optional `feeds` must each be explicitly marked `allows_automated_scanning: true`; fetched feeds must also mark scanning allowed at the top level and each target record must carry its own explicit authorization and evidence. Feeds are HTTPS-only, redirect-disabled, and size-limited.
+
+The configured HackerOne data feed is fetched as a scope-candidate source: only open programs with `offers_bounties: true` and exact, submission-eligible URL assets are considered; wildcard, path-specific, out-of-scope, and non-URL assets are excluded. This dataset does not authorize automated scanning. A HackerOne candidate is scanned only when the exact hostname is also in `targets` with `allows_automated_scanning: true`, valid authorization evidence, and `scope_source: "hackerone"`. The recon workflow processes at most 35 unique assets sequentially per run and does not write target or contact data back to the repository.
+
+The six-hour `.github/workflows/ocean-swarm.yml` job requires `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and any configured AI router keys (`GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, and `MISTRAL_API_KEY`). AI summaries contain only bounded findings from explicitly authorized passive audits; the system falls back to the evidence-only summary if all configured models fail. Free-tier model availability and quotas are provider-controlled and may change.
+
 ## Opt-in email rules
 
 `run-batch.mjs` audits and emails only rows with affirmative `email_consent`, a recognized `consent_source` (`explicit_opt_in`, `incoming_request`, `opt_in_form`, or `website_form`), a valid past `consent_at`, and non-empty `consent_evidence`. The directory lookup's `osm` source is not accepted as consent and is never scheduled by the workflow.

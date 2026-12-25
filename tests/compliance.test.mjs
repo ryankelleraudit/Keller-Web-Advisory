@@ -17,6 +17,9 @@ import {
   verifyPaddleSignature,
 } from '../webhook-delivery.mjs';
 import { runBatch } from '../run-batch.mjs';
+import { askSmartAI } from '../ai-router.mjs';
+import { loadAuthorizedTargets, runReconSwarm } from '../recon-swarm.mjs';
+import { runPassiveSecurityAudit } from '../security-audit.mjs';
 
 test('email delivery falls back from Brevo to turboSMTP and normalizes its host', async () => {
   const envNames = [
@@ -96,6 +99,314 @@ test('email delivery does not attempt SMTP when consent is missing', async () =>
     /requires documented opt-in/,
   );
   assert.equal(transportAttempts, 0);
+});
+
+test('AI router falls through Groq, Gemini, and OpenRouter model fallbacks in order', async () => {
+  const names = ['GROQ_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'MISTRAL_API_KEY'];
+  const previousEnv = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  Object.assign(process.env, {
+    GROQ_API_KEY: 'groq-test-key',
+    GEMINI_API_KEY: 'gemini-test-key',
+    OPENROUTER_API_KEY: 'openrouter-test-key',
+    MISTRAL_API_KEY: 'mistral-test-key',
+  });
+  const calls = [];
+  try {
+    const result = await askSmartAI('Summarize a missing public response header.', {
+      fetchImpl: async (url, options) => {
+        const endpoint = String(url);
+        const request = JSON.parse(options.body);
+        calls.push({ endpoint, model: request.model, headers: options.headers });
+        if (endpoint.includes('openrouter.ai') && request.model === 'openrouter/free') {
+          return new Response(JSON.stringify({
+            choices: [{ message: { content: 'The report should note the missing header.' } }],
+          }), { status: 200 });
+        }
+        return new Response('{}', { status: 503 });
+      },
+    });
+
+    assert.equal(result, 'The report should note the missing header.');
+    assert.deepEqual(calls.map(({ endpoint, model }) => [
+      endpoint.includes('groq.com') ? 'groq' : endpoint.includes('googleapis.com') ? 'gemini' : 'openrouter',
+      model,
+    ]), [
+      ['groq', 'openai/gpt-oss-120b'],
+      ['groq', 'qwen/qwen3.8-27b'],
+      ['gemini', undefined],
+      ['openrouter', 'nvidia/nemotron-3-ultra-550b-a55b:free'],
+      ['openrouter', 'openrouter/free'],
+    ]);
+    assert.equal(calls[2].headers['x-goog-api-key'], 'gemini-test-key');
+    assert.equal(calls[2].endpoint.includes('gemini-test-key'), false);
+  } finally {
+    for (const [name, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test('passive security audit requires authorization and checks only public HEAD headers and SPF', async () => {
+  const auth = {
+    allows_automated_scanning: true,
+    evidence: 'Owner approved passive checks.',
+  };
+  const headersSeen = [];
+  await assert.rejects(
+    runPassiveSecurityAudit('https://audit.example/', {
+      fetchImpl: async () => {
+        throw new Error('An unauthorized URL must not be requested.');
+      },
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+      resolveTxtFn: async () => [['v=spf1', ' -all']],
+    }),
+    /explicit automated-scanning authorization evidence/,
+  );
+
+  const result = await runPassiveSecurityAudit('https://audit.example/', {
+    authorization: auth,
+    fetchImpl: async (url, options) => {
+      headersSeen.push({ url: String(url), method: options.method });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          'strict-transport-security': 'max-age=31536000',
+          'content-security-policy': "default-src 'self'",
+          'x-frame-options': 'DENY',
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'strict-origin-when-cross-origin',
+          'server': 'ExampleServer',
+        },
+      });
+    },
+    resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+    resolveTxtFn: async () => [['v=spf1', ' include:mail.example', ' -all']],
+  });
+
+  assert.deepEqual(headersSeen, [{ url: 'https://audit.example/', method: 'HEAD' }]);
+  assert.ok(result.securityScore >= 0 && result.securityScore <= 100);
+  assert.match(result.grade, /^[A-F]$/);
+  assert.ok(result.findings.some((finding) => finding.id === 'missing-permissions-policy'));
+  assert.ok(result.findings.some((finding) => finding.id === 'exposed-server'));
+  assert.equal(result.findings.some((finding) => finding.id === 'missing-spf'), false);
+});
+
+test('recon swarm scans only exact targets and VDP feeds with explicit authorization', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-authorized-swarm-'));
+  const manifestPath = path.join(directory, 'authorized-targets.json');
+  await writeFile(manifestPath, JSON.stringify({
+    version: 1,
+    targets: [
+      {
+        domain: 'owner.example',
+        allows_automated_scanning: true,
+        authorization_evidence: 'Signed owner approval 2026-12-20.',
+      },
+      {
+        domain: 'not-authorized.example',
+        allows_automated_scanning: false,
+        authorization_evidence: 'No authorization.',
+      },
+      {
+        domain: 'sample.example',
+        allows_automated_scanning: true,
+        authorization_evidence: 'Placeholder sample only.',
+        sample_only: true,
+      },
+    ],
+    feeds: [{
+      url: 'https://vdp.example/authorized-scope.json',
+      allows_automated_scanning: true,
+      authorization_evidence: 'VDP feed explicitly permits automated passive checks.',
+    }],
+  }));
+  const audited = [];
+  const summaries = [];
+  const logs = { info() {}, error() {} };
+  try {
+    const result = await runReconSwarm({
+      manifestPath,
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchImpl: async (url, options) => {
+        assert.equal(options.redirect, 'error');
+        assert.equal(String(url), 'https://vdp.example/authorized-scope.json');
+        return new Response(JSON.stringify({
+          allows_automated_scanning: true,
+          targets: [{
+            domain: 'program.example',
+            allows_automated_scanning: true,
+            authorization_evidence: 'Program VDP scope permits automation.',
+          }],
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      },
+      securityAuditor: async (url, options) => {
+        audited.push({ url, authorization: options.authorization });
+        return {
+          targetUrl: url,
+          securityScore: 75,
+          grade: 'C',
+          findings: [{
+            id: 'missing-csp',
+            severity: 'high',
+            title: 'Missing Content-Security-Policy header',
+            evidence: 'The public HTTPS response did not include Content-Security-Policy.',
+            recommendation: 'Configure a restrictive content policy.',
+          }],
+        };
+      },
+      aiSummarizer: async () => 'Two authorized domains have header hardening opportunities.',
+      telegramNotifier: async (summary) => summaries.push(summary),
+      maxTargets: 10,
+      log: logs,
+    });
+    assert.deepEqual(audited.map(({ url }) => url), [
+      'https://owner.example/',
+      'https://program.example/',
+    ]);
+    assert.ok(audited.every(({ authorization }) => authorization.allows_automated_scanning === true));
+    assert.equal(result.scanned, 2);
+    assert.equal(result.findings, 2);
+    assert.equal(summaries.length, 1);
+    assert.match(summaries[0], /authorized domains/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('HackerOne bounty scope only admits explicitly authorized matching targets', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-hackerone-scope-'));
+  const manifestPath = path.join(directory, 'authorized-targets.json');
+  await writeFile(manifestPath, JSON.stringify({
+    version: 1,
+    targets: [
+      {
+        domain: 'eligible.example',
+        allows_automated_scanning: true,
+        authorization_evidence: 'Owner-approved automated scan.',
+        scope_source: 'hackerone',
+      },
+      {
+        domain: 'sub.excluded.example',
+        allows_automated_scanning: true,
+        authorization_evidence: 'Owner-approved automated scan.',
+        scope_source: 'hackerone',
+      },
+      {
+        domain: 'not-listed.example',
+        allows_automated_scanning: true,
+        authorization_evidence: 'Owner-approved automated scan.',
+        scope_source: 'hackerone',
+      },
+      {
+        domain: 'manual.example',
+        allows_automated_scanning: true,
+        authorization_evidence: 'Signed owner approval.',
+      },
+    ],
+    feeds: [],
+    hackerone_scope_feed: {
+      url: 'https://raw.githubusercontent.com/arkadiyt/bounty-targets-data/main/data/hackerone_data.json',
+      enabled: true,
+      requires_explicit_target_authorization: true,
+    },
+  }));
+  const audited = [];
+  try {
+    const result = await runReconSwarm({
+      manifestPath,
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchImpl: async (url, options) => {
+        assert.equal(String(url), 'https://raw.githubusercontent.com/arkadiyt/bounty-targets-data/main/data/hackerone_data.json');
+        assert.equal(options.redirect, 'error');
+        return new Response(JSON.stringify([
+          {
+            offers_bounties: true,
+            submission_state: 'open',
+            targets: {
+              in_scope: [
+                { asset_type: 'URL', asset_identifier: 'eligible.example', eligible_for_submission: true },
+                { asset_type: 'WILDCARD', asset_identifier: '*.wildcard.example', eligible_for_submission: true },
+                { asset_type: 'URL', asset_identifier: 'not-eligible.example', eligible_for_submission: false },
+                { asset_type: 'URL', asset_identifier: 'sub.excluded.example', eligible_for_submission: true },
+                { asset_type: 'URL', asset_identifier: 'https://path-only.example/account', eligible_for_submission: true },
+              ],
+              out_of_scope: [
+                { asset_type: 'WILDCARD', asset_identifier: '*.excluded.example' },
+              ],
+            },
+          },
+          {
+            offers_bounties: false,
+            submission_state: 'open',
+            targets: {
+              in_scope: [
+                { asset_type: 'URL', asset_identifier: 'not-listed.example', eligible_for_submission: true },
+              ],
+              out_of_scope: [],
+            },
+          },
+          {
+            offers_bounties: true,
+            submission_state: 'closed',
+            targets: {
+              in_scope: [
+                { asset_type: 'URL', asset_identifier: 'closed.example', eligible_for_submission: true },
+              ],
+              out_of_scope: [],
+            },
+          },
+        ]), { status: 200, headers: { 'content-type': 'application/json' } });
+      },
+      securityAuditor: async (url, options) => {
+        audited.push({ url, authorization: options.authorization });
+        return { securityScore: 100, grade: 'A', findings: [] };
+      },
+      telegramNotifier: async () => {},
+      log: { info() {}, error() {} },
+    });
+
+    assert.deepEqual(audited.map(({ url }) => url), [
+      'https://eligible.example/',
+      'https://manual.example/',
+    ]);
+    assert.ok(audited.every(({ authorization }) => authorization.allows_automated_scanning));
+    assert.equal(result.scanned, 2);
+    await assert.rejects(
+      runReconSwarm({ manifestPath, maxTargets: 36 }),
+      /between 1 and 35/,
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('recon swarm caps each run at 35 unique authorized domains', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-swarm-limit-'));
+  const manifestPath = path.join(directory, 'authorized-targets.json');
+  const targets = Array.from({ length: 40 }, (_, index) => ({
+    domain: `authorized-${index}.example`,
+    allows_automated_scanning: true,
+    authorization_evidence: 'Signed owner authorization.',
+  }));
+  targets.push(targets[0]);
+  await writeFile(manifestPath, JSON.stringify({ version: 1, targets, feeds: [] }));
+  let auditCount = 0;
+  try {
+    const result = await runReconSwarm({
+      manifestPath,
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+      securityAuditor: async () => {
+        auditCount += 1;
+        return { securityScore: 100, grade: 'A', findings: [] };
+      },
+      log: { info() {}, error() {} },
+    });
+    assert.equal(result.scanned, 35);
+    assert.equal(auditCount, 35);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test('QA approves a concise email with cited findings, address, and one-click unsubscribe', async () => {
@@ -278,6 +589,7 @@ test('Paddle transaction.completed webhook fulfills once and exposes payment con
     PUBLIC_BASE_URL: 'https://audit.example',
   });
   const pipelineCalls = [];
+  const securityAudits = [];
   const sentEmails = [];
   const telegramMessages = [];
   const server = createWebhookServer({
@@ -287,6 +599,21 @@ test('Paddle transaction.completed webhook fulfills once and exposes payment con
         reports: { fullBlueprint: { html: '<html><body>report</body></html>' } },
         reportQA: { approved: true },
         inspection: { findings: [], pageUnavailable: false },
+      };
+    },
+    securityAuditor: async (url, options) => {
+      securityAudits.push({ url, authorization: options.authorization });
+      return {
+        targetUrl: url,
+        securityScore: 82,
+        grade: 'B',
+        findings: [{
+          id: 'missing-csp',
+          severity: 'high',
+          title: 'Missing Content-Security-Policy header',
+          evidence: 'The authorized public HTTPS response lacked Content-Security-Policy.',
+          recommendation: 'Add a site-specific Content Security Policy.',
+        }],
       };
     },
     emailSender: async (message) => { sentEmails.push(message); },
@@ -321,6 +648,8 @@ test('Paddle transaction.completed webhook fulfills once and exposes payment con
           competitor_1: 'https://one.example',
           competitor_2: 'https://two.example',
           competitor_3: 'https://three.example',
+          security_audit_authorized: true,
+          security_audit_authorization: 'owner_or_authorized_operator',
         },
         items: [{ price: { id: 'pri_test_199' } }],
       },
@@ -372,6 +701,8 @@ test('Paddle transaction.completed webhook fulfills once and exposes payment con
       orderId: 'txn_full_blueprint_test',
     });
     assert.equal(pipelineCalls.length, 1);
+    assert.equal(securityAudits.length, 1);
+    assert.equal(securityAudits[0].authorization.allows_automated_scanning, true);
     assert.equal(pipelineCalls[0].requestedTier, 'full_blueprint');
     assert.deepEqual(pipelineCalls[0].competitorUrls, [
       'https://one.example',
@@ -381,6 +712,9 @@ test('Paddle transaction.completed webhook fulfills once and exposes payment con
     assert.equal(sentEmails.length, 1);
     assert.equal(sentEmails[0].to, 'buyer@example.com');
     assert.equal(sentEmails[0].consentSource, 'paid_order');
+    assert.match(sentEmails[0].attachments[0].content, /Passive Security Checks/);
+    assert.match(sentEmails[0].attachments[0].content, /Missing Content-Security-Policy header/);
+    assert.match(sentEmails[0].draft, /Passive security scan: 82\/100 \(B\)/);
     assert.equal(telegramMessages.length, 1);
 
     const duplicateResponse = await fetch(`${baseUrl}/webhook-delivery`, {
@@ -587,6 +921,102 @@ test('batch skips directory-sourced leads even when marked as opted in', async (
   } finally {
     if (previousHashSecret === undefined) delete process.env.SENT_LEADS_HASH_SECRET;
     else process.env.SENT_LEADS_HASH_SECRET = previousHashSecret;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('batch includes passive security evidence only for separately authorized lead assets', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'keller-audit-security-batch-'));
+  const previousEnv = {
+    SENT_LEADS_HASH_SECRET: process.env.SENT_LEADS_HASH_SECRET,
+    UNSUBSCRIBE_SECRET: process.env.UNSUBSCRIBE_SECRET,
+    PUBLIC_BASE_URL: process.env.PUBLIC_BASE_URL,
+  };
+  process.env.SENT_LEADS_HASH_SECRET = 'test-security-batch-hash';
+  process.env.UNSUBSCRIBE_SECRET = 'test-security-batch-unsubscribe';
+  process.env.PUBLIC_BASE_URL = 'https://audit.example';
+  try {
+    const leadsPath = path.join(directory, 'leads.csv');
+    const sentPath = path.join(directory, 'sent-leads.json');
+    const suppressionPath = path.join(directory, 'suppression-list.json');
+    const legacySuppressionPath = path.join(directory, 'unsubscribed-emails.json');
+    await writeFile(
+      leadsPath,
+      [
+        'company_name,website,email,competitors,email_consent,consent_source,consent_at,consent_evidence,security_audit_authorized,security_audit_authorized_at,security_audit_authorization_evidence',
+        'Authorized Co,https://authorized.example,authorized@example.com,,yes,incoming_request,2026-12-20T10:00:00Z,request-1,yes,2026-12-20T10:01:00Z,Owner authorized passive checks.',
+        'Opt-in Only Co,https://optin-only.example,optin@example.com,,yes,incoming_request,2026-12-20T10:02:00Z,request-2,,,',
+      ].join('\n'),
+    );
+    await writeFile(suppressionPath, '[]');
+    await writeFile(legacySuppressionPath, '[]');
+    const audits = [];
+    const emails = [];
+    const summary = await runBatch({
+      leadsPath,
+      sentPath,
+      suppressionPath,
+      legacySuppressionPath,
+      reportsDirectory: path.join(directory, 'reports'),
+      targetSelector: async ({ businessName, websiteUrl }) => ({
+        businessName,
+        websiteUrl,
+        hostname: new URL(websiteUrl).hostname,
+      }),
+      auditPipeline: async ({ businessName, websiteUrl }) => ({
+        target: { businessName, websiteUrl },
+        inspection: { findings: [], pageUnavailable: false },
+        reports: {
+          freeTeaser: {
+            criticalErrors: [],
+            status: 'no_verified_errors',
+            markdown: `No errors: ${businessName}`,
+          },
+          standardDiagnostic: { html: `<html><body>${businessName}</body></html>` },
+        },
+      }),
+      securityAuditor: async (url, options) => {
+        audits.push({ url, authorization: options.authorization });
+        return {
+          targetUrl: url,
+          securityScore: 82,
+          grade: 'B',
+          findings: [{
+            id: 'missing-csp',
+            severity: 'high',
+            title: 'Missing Content-Security-Policy header',
+            evidence: 'The authorized public HTTPS response lacked Content-Security-Policy.',
+            recommendation: 'Configure a site-specific content policy.',
+          }],
+        };
+      },
+      emailSender: async (message) => emails.push(message),
+      nowFn: () => new Date('2026-12-21T00:00:00Z'),
+      sleepFn: async () => {},
+    });
+
+    assert.equal(summary.emailSent, 2);
+    assert.deepEqual(audits.map(({ url }) => url), ['https://authorized.example']);
+    assert.equal(audits[0].authorization.allows_automated_scanning, true);
+    const authorizedEmail = emails.find((message) => message.to === 'authorized@example.com');
+    assert.match(authorizedEmail.draft, /Passive security scan: 82\/100 \(B\); 1 actionable finding\(s\)\./);
+    const report = await readFile(
+      path.join(directory, 'reports', 'authorized.example-standard-diagnostic-69.html'),
+      'utf8',
+    );
+    assert.match(report, /Passive Security Checks/);
+    assert.match(report, /Missing Content-Security-Policy header/);
+    const unapprovedReport = await readFile(
+      path.join(directory, 'reports', 'optin-only.example-standard-diagnostic-69.html'),
+      'utf8',
+    );
+    assert.match(unapprovedReport, /Not performed: explicit authorization/);
+    assert.doesNotMatch(unapprovedReport, /Missing Content-Security-Policy header/);
+  } finally {
+    for (const [name, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
     await rm(directory, { recursive: true, force: true });
   }
 });

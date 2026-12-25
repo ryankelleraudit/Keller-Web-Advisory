@@ -197,7 +197,7 @@
     .result-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
     .result-head strong { font-size: 13px; }
     .sample-tag { color: var(--muted); font-size: 10px; }
-    .vitals { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .vitals { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
     .vital { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.025); }
     .vital-label { color: var(--muted); font-size: 10px; }
     .vital-value { display: block; margin: 3px 0; font-size: 20px; font-weight: 690; letter-spacing: -.04em; }
@@ -320,6 +320,8 @@
     .request-fields { display: grid; gap: 13px; }
     .request-field { display: grid; gap: 6px; }
     .request-field label { color: #d4dae4; font-size: 12px; font-weight: 600; }
+    .authorization-check { display: flex !important; align-items: flex-start; gap: 9px !important; color: var(--muted) !important; line-height: 1.5; }
+    .authorization-check input { width: 16px; min-height: 16px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--blue); }
     .request-fields fieldset { min-width: 0; padding: 0; border: 0; }
     .request-fields fieldset:not([hidden]) { display: grid; grid-column: 1 / -1; gap: 12px; }
     .request-fields legend { margin-bottom: 9px; color: #d4dae4; font-size: 12px; font-weight: 650; }
@@ -415,7 +417,7 @@
         <div class="hero-copy">
           <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Self-serve AI website diagnostics</span>
           <h1>Find what slows your site down.<br><span>Know what to fix next.</span></h1>
-          <p class="hero-lead">A self-serve website scanner that turns public-page performance and conversion signals into clear, software-generated findings. No consulting engagement or manual review required.</p>
+          <p class="hero-lead">A self-serve scanner for automated web performance, conversion, and owner-authorized passive security diagnostics. Software-generated findings, with no consulting engagement or manual review required.</p>
           <div class="hero-cta-row">
             <a class="button" href="#scanner">Run Free Diagnostic <span aria-hidden="true">â†’</span></a>
             <a class="button secondary" href="#agents">Explore the 8-agent system</a>
@@ -443,6 +445,7 @@
               <div class="vital"><span class="vital-label">Largest Contentful Paint</span><strong class="vital-value">4.2s</strong><span class="vital-note">Sample finding Â· needs review</span></div>
               <div class="vital"><span class="vital-label">Cumulative Layout Shift</span><strong class="vital-value">0.18</strong><span class="vital-note">Sample finding Â· needs review</span></div>
               <div class="vital"><span class="vital-label">Conversion friction</span><strong class="vital-value">3 signals</strong><span class="vital-note">Sample opportunities</span></div>
+              <div class="vital"><span class="vital-label">Security grade</span><strong class="vital-value">A</strong><span class="vital-note">Illustrative only</span></div>
             </div>
             <div class="result-foot">
               <span>This demo does not fetch or measure the entered site. Values are illustrative, not audit results.</span>
@@ -463,6 +466,7 @@
           <span>Schema.org</span>
           <span>WCAG 2.1 AA checks</span>
           <span>GDPR / CAN-SPAM controls</span>
+          <span>Authorized passive security checks</span>
         </div>
       </div>
     </section>
@@ -555,7 +559,7 @@
           </article>
           <article class="agent-card surface wide">
             <div class="agent-top"><span class="agent-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"/><circle cx="19" cy="7" r="1"/></svg></span><span class="agent-number">02 / TECHNICAL</span></div>
-            <h3>Technical Inspector</h3><p>Checks public technical signals, speed measurements, and search foundations.</p>
+            <h3>Technical &amp; Security Inspector</h3><p>Checks public technical and speed signals, plus owner-authorized passive security headers and DNS posture.</p>
           </article>
           <article class="agent-card surface">
             <div class="agent-top"><span class="agent-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 14.6 9.4 21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/></svg></span><span class="agent-number">03 / UX</span></div>
@@ -597,11 +601,11 @@
             <span class="price-kind">Focused scan</span>
             <h3>Website Speed &amp; Conversion Diagnostic</h3>
             <div class="price-value">$69 <small>one time</small></div>
-            <p class="price-description">A focused report on public-page performance and conversion signals.</p>
+            <p class="price-description">Automated public-page performance and conversion findings, with optional owner-authorized passive security diagnostics.</p>
             <ul class="feature-list">
               <li>Automated HTML report</li>
               <li>Available speed and SEO measurements</li>
-              <li>Prioritized opportunities</li>
+              <li>Prioritized opportunities and authorized security findings</li>
             </ul>
             <button class="button secondary" type="button" data-tier="69">Choose Diagnostic <span aria-hidden="true">â†’</span></button>
           </article>
@@ -610,11 +614,11 @@
             <span class="price-kind">Full comparison</span>
             <h3>Full Conversion &amp; Competitor Blueprint</h3>
             <div class="price-value">$199 <small>one time</small></div>
-            <p class="price-description">Expanded analysis plus a side-by-side comparison of three websites you nominate.</p>
+            <p class="price-description">Automated performance, conversion, and authorized passive security analysis with comparisons of three websites you nominate.</p>
             <ul class="feature-list">
               <li>Everything in the $69 diagnostic</li>
               <li>Three nominated competitor websites</li>
-              <li>Evidence-linked opportunities and priorities</li>
+              <li>Evidence-linked opportunities, security findings, and priorities</li>
             </ul>
             <button class="button" type="button" data-tier="199">Choose Full Blueprint <span aria-hidden="true">â†’</span></button>
           </article>
@@ -622,9 +626,9 @@
             <span class="price-kind">Implementation kit</span>
             <h3>8-Agent Auto-Fix Ready-to-Deploy Kit</h3>
             <div class="price-value">$449 <small>one time</small></div>
-            <p class="price-description">Software-generated code ideas based on public pages, ready for your team to test.</p>
+            <p class="price-description">Automated diagnostics and software-generated performance, conversion, and passive security remediation ideas for your team to test.</p>
             <ul class="feature-list">
-              <li>Performance and SEO snippets</li>
+              <li>Performance, SEO, and authorized security suggestions</li>
               <li>Schema.org JSON-LD suggestions</li>
               <li>Homepage headline alternatives</li>
             </ul>
@@ -691,7 +695,9 @@
           <div class="request-field"><label for="competitor-two">Competitor website 2</label><input id="competitor-two" name="competitor_2" type="url" placeholder="https://competitor-two.com"></div>
           <div class="request-field"><label for="competitor-three">Competitor website 3</label><input id="competitor-three" name="competitor_3" type="url" placeholder="https://competitor-three.com"></div>
         </fieldset>
+        <label class="authorization-check"><input id="security-audit-authorization" name="security_audit_authorized" type="checkbox" required><span>I control this website or am authorized to request passive public security-header and DNS checks for it.</span></label>
         <button class="button" type="submit" id="checkout-submit">Continue to Paddle checkout <span aria-hidden="true">â†’</span></button>
+        <button class="button secondary" type="button" id="invoice-checkout">Pay via Invoice / Payoneer</button>
         <p class="form-confirmation" id="checkout-status" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -816,8 +822,8 @@
           ? 'Complete Your Checkout'
           : 'Request Priority Checkout Link';
         document.getElementById('checkout-copy').textContent = configured
-          ? 'Your business details will be attached securely to your Paddle transaction. Checkout is a one-time purchase of self-serve software.'
-          : 'Paddle checkout is not fully configured for this scan. Submit your details to prepare a checkout-support email. This is a self-serve software purchase, not a consulting service.';
+          ? 'Your business details will be attached securely to your Paddle transaction. Or request invoice / Payoneer payment by email.'
+          : 'Paddle checkout is not fully configured for this scan. Submit your details to request checkout support, or choose invoice / Payoneer payment. This is a self-serve software purchase.';
         document.getElementById('checkout-submit').innerHTML = configured
           ? 'Continue to Paddle checkout <span aria-hidden="true">â†’</span>'
           : 'Prepare checkout request <span aria-hidden="true">â†’</span>';
@@ -825,6 +831,7 @@
 
       function setCheckoutRequest(tier) {
         document.getElementById('priority-tier').value = tier;
+        document.getElementById('security-audit-authorization').checked = false;
         status.textContent = '';
         updateCheckoutTier();
         document.getElementById('priority-checkout-dialog').showModal();
@@ -842,7 +849,7 @@
         }
       }
 
-      function prepareCheckoutRequest({ company, website, email, tier, competitors }) {
+      function prepareCheckoutRequest({ company, website, email, tier, competitors, invoicePayment = false }) {
         const tierTitles = {
           '69': 'Website Speed & Conversion Diagnostic â€” $69',
           '199': 'Full Conversion & Competitor Blueprint â€” $199',
@@ -853,10 +860,43 @@
           'Website: ' + website,
           'Email: ' + email,
           'Selected tier: ' + tierTitles[tier],
+          'Requested payment method: ' + (invoicePayment ? 'Invoice / Payoneer' : 'Paddle checkout'),
+          'Authorized passive public security checks: yes',
           ...competitors.map((url, index) => `Competitor ${index + 1}: ${url}`),
         ].join('\n');
-        status.textContent = 'Your email app is opening with the request. Send the prepared email to complete it.';
-        window.location.href = `mailto:support@kelleraudit.software?subject=${encodeURIComponent('Priority Paddle checkout request')}&body=${encodeURIComponent(body)}`;
+        status.textContent = invoicePayment
+          ? 'Your email app is opening with the invoice / Payoneer request. Send the prepared email to complete it.'
+          : 'Your email app is opening with the request. Send the prepared email to complete it.';
+        const subject = invoicePayment ? 'Invoice / Payoneer payment request' : 'Priority Paddle checkout request';
+        window.location.href = `mailto:support@kelleraudit.software?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      }
+
+      function requestInvoicePayment() {
+        updateCheckoutTier();
+        if (!form.reportValidity()) return;
+        const tier = document.getElementById('priority-tier').value;
+        const company = getFormValue('company_name');
+        const website = getFormValue('website');
+        const email = getFormValue('email');
+        const competitors = [1, 2, 3].map((number) => getFormValue('competitor_' + number));
+        if (!isHttpsUrl(website)) {
+          status.textContent = 'Please enter a public website address beginning with https://.';
+          document.getElementById('website-url').focus();
+          return;
+        }
+        if (tier === '199' && competitors.some((value) => !isHttpsUrl(value))) {
+          status.textContent = 'Please enter each competitor as a public HTTPS website.';
+          document.getElementById('competitor-one').focus();
+          return;
+        }
+        prepareCheckoutRequest({
+          company,
+          website,
+          email,
+          tier,
+          competitors: tier === '199' ? competitors : [],
+          invoicePayment: true,
+        });
       }
 
       async function continueToCheckout(event) {
@@ -892,6 +932,8 @@
           company_name: company,
           website,
           customer_email: email,
+          security_audit_authorized: true,
+          security_audit_authorization: 'owner_or_authorized_operator',
         };
         if (tier === '199') {
           competitors.forEach((url, index) => {
@@ -930,7 +972,11 @@
           setCheckoutRequest(tier);
         });
       });
-      document.getElementById('priority-tier').addEventListener('change', updateCheckoutTier);
+      document.getElementById('priority-tier').addEventListener('change', () => {
+        document.getElementById('security-audit-authorization').checked = false;
+        updateCheckoutTier();
+      });
+      document.getElementById('invoice-checkout').addEventListener('click', requestInvoicePayment);
       form.addEventListener('submit', continueToCheckout);
 
       const scannerForm = document.getElementById('scanner-form');

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "batch": "node run-batch.mjs",
+    "recon": "node recon-swarm.mjs",
     "test": "node --test tests/compliance.test.mjs",
     "webhook": "node webhook-delivery.mjs"
   },
