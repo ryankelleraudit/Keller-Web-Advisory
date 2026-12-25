@@ -102,8 +102,19 @@ test('email delivery does not attempt SMTP when consent is missing', async () =>
 });
 
 test('AI router falls through Groq, Gemini, and OpenRouter model fallbacks in order', async () => {
-  const names = ['GROQ_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'MISTRAL_API_KEY'];
+  const names = [
+    'GROQ_API_KEYS',
+    'GROQ_API_KEY',
+    'GEMINI_API_KEYS',
+    'GEMINI_API_KEY',
+    'OPENROUTER_API_KEY',
+    'MISTRAL_API_KEYS',
+    'MISTRAL_API_KEY',
+    'COHERE_API_KEYS',
+    'COHERE_API_KEY',
+  ];
   const previousEnv = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  for (const name of names) delete process.env[name];
   Object.assign(process.env, {
     GROQ_API_KEY: 'groq-test-key',
     GEMINI_API_KEY: 'gemini-test-key',
@@ -139,6 +150,93 @@ test('AI router falls through Groq, Gemini, and OpenRouter model fallbacks in or
     ]);
     assert.equal(calls[2].headers['x-goog-api-key'], 'gemini-test-key');
     assert.equal(calls[2].endpoint.includes('gemini-test-key'), false);
+  } finally {
+    for (const [name, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test('AI router selects the first usable plural key and falls back to singular provider keys', async () => {
+  const cases = [
+    {
+      pluralName: 'GROQ_API_KEYS',
+      singularName: 'GROQ_API_KEY',
+      pluralValue: ' ,\nYOUR_GROQ_API_KEY\r\ngroq-first-key,groq-second-key',
+      singularValue: 'groq-singular-key',
+      expectedKey: 'groq-first-key',
+      endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+      response: { choices: [{ message: { content: 'Groq key selected.' } }] },
+      authHeader: 'Authorization',
+    },
+    {
+      pluralName: 'GEMINI_API_KEYS',
+      singularName: 'GEMINI_API_KEY',
+      pluralValue: ', \n # no key here \n',
+      singularValue: 'gemini-singular-key',
+      expectedKey: 'gemini-singular-key',
+      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+      response: { candidates: [{ content: { parts: [{ text: 'Gemini key selected.' }] } }] },
+      authHeader: 'x-goog-api-key',
+    },
+    {
+      pluralName: 'MISTRAL_API_KEYS',
+      singularName: 'MISTRAL_API_KEY',
+      pluralValue: 'mistral-first-key\nmistral-second-key',
+      singularValue: 'mistral-singular-key',
+      expectedKey: 'mistral-first-key',
+      endpoint: 'https://api.mistral.ai/v1/chat/completions',
+      response: { choices: [{ message: { content: 'Mistral key selected.' } }] },
+      authHeader: 'Authorization',
+    },
+    {
+      pluralName: 'COHERE_API_KEYS',
+      singularName: 'COHERE_API_KEY',
+      pluralValue: ',\nYOUR_COHERE_API_KEY\ncohere-first-key,cohere-second-key',
+      singularValue: 'cohere-singular-key',
+      expectedKey: 'cohere-first-key',
+      endpoint: 'https://api.cohere.ai/v2/chat',
+      response: { message: { content: [{ type: 'text', text: 'Cohere key selected.' }] } },
+      authHeader: 'Authorization',
+    },
+  ];
+  const allNames = [
+    'GROQ_API_KEYS',
+    'GROQ_API_KEY',
+    'GEMINI_API_KEYS',
+    'GEMINI_API_KEY',
+    'OPENROUTER_API_KEY',
+    'MISTRAL_API_KEYS',
+    'MISTRAL_API_KEY',
+    'COHERE_API_KEYS',
+    'COHERE_API_KEY',
+  ];
+  const previousEnv = Object.fromEntries(allNames.map((name) => [name, process.env[name]]));
+  try {
+    for (const testCase of cases) {
+      for (const name of allNames) delete process.env[name];
+      process.env[testCase.pluralName] = testCase.pluralValue;
+      process.env[testCase.singularName] = testCase.singularValue;
+      let callCount = 0;
+      const result = await askSmartAI('Test key selection.', {
+        fetchImpl: async (url, options) => {
+          assert.equal(String(url), testCase.endpoint);
+          callCount += 1;
+          assert.equal(
+            options.headers[testCase.authHeader],
+            testCase.authHeader === 'Authorization'
+              ? `Bearer ${testCase.expectedKey}`
+              : testCase.expectedKey,
+          );
+          return new Response(JSON.stringify(testCase.response), { status: 200 });
+        },
+      });
+      assert.equal(callCount, 1);
+      assert.equal(result, testCase.response.choices?.[0]?.message?.content
+        ?? testCase.response.candidates?.[0]?.content?.parts?.[0]?.text
+        ?? testCase.response.message?.content?.[0]?.text);
+    }
   } finally {
     for (const [name, value] of Object.entries(previousEnv)) {
       if (value === undefined) delete process.env[name];
